@@ -18,22 +18,27 @@ Names | dtype | shape | How to calc when not given | Description
 Reference | double | (6) | Mean for each dimension | Reference position in [*x, xp, y, yp, z, p*]
 Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, xp, y, yp, z, p*]
 Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, xp, y, yp, z, p*]
-|second order moments | double | (6, 6) | According to description, note that we remove the offset of each dimension to make it independen of the reference particle. | Second order momentum eg: <(x - <x>)(delta - <delta>)>
+First order moments | double | (6, 6) | <x> | See description | <p_i> for all dimensions
+Second order moments | double | (6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)> 
+Third order moments | double | (6, 6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)(p_iii - <p_iii>)> 
 s | double | (1) | NaN | Distance from beginning
 q | double | (1) | NaN | Total charge
 n particles | uint 64 | (1) | number of particles| Number of particles
 Description | string | max 255 | '' | Descriptive string, will be converted to ASCII
 
 ### Datasets
-Names | dtype | description  
-:---:|:---:|:---
-x  | double  | Offset in *x* [m]
-xp  | double | Momentum offset in *y*
-y  | double  | Offset in *y* [m]
-yp  | double | Momentum offset in *y*
-z | double | Offset in *z* [m]
-delta | double | Momentum offset in *z*
-ID | uint 64 | Unique particle ID
+Names | dtype | description | required 
+:---:|:---:|:---|:---
+x  | double  | Offset in *x* [m] | required
+xp  | double | Momentum offset in *y* | required
+y  | double  | Offset in *y* [m] | required
+yp  | double | Momentum offset in *y* | required
+z | double | Offset in *z* [m] | required
+delta | double | Momentum offset in *z* | required
+ID | uint 64 | Unique particle ID | required
+Species | string max 255 | Particle type | optional
+Status | string max 255 | Particle status | optional
+Charge | double | Charge per particle | optional
 
 The dumper is assured to raise an exception when writing if:
 - Data is not 1D (ValueError)
@@ -50,3 +55,10 @@ Name | Name of the group, if group already exist dumper is assured to raise an e
 Data | Is required to have at least all the values defined in *Datasets*. If attributes are decleared they are taken otherwhise they are calculated according their definition in *Attributes*
 ##### Output
 Like for the baseclass it returns the group.
+
+# SDDS binding:
+- Does not write Species or Status
+- Forces reference particle to [0, 0, 0, 0, 0, <p>] by default
+- Following values can be specifically defined: Reference particle, q, s, description
+- When read discard Species
+- Dump each particle with Status != Alive when Status is defined
