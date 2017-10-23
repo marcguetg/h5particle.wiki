@@ -58,7 +58,7 @@ Like for the baseclass it returns the group.
 
 # SDDS binding:
 - Does not write Species or Status
-- Forces reference particle to [0, 0, 0, 0, 0, <p>] by default
+- Forces reference particle to [0, 0, 0, 0, 0, mean momentum] by default
 - Following values can be specifically defined: Reference particle, q, s, description
 - When read discard Species
 - Dump each particle with Status != Alive when Status is defined
