@@ -15,9 +15,9 @@ The parser creates the following attributes for the group. It first tries to get
 ### Attributes
 Names | dtype | shape | How to calc when not given | Description  
 :---:|:---:|:---:|:---|:---
-Reference | double | (6) | Mean for each dimension | Reference position in [*x, xp, y, yp, z, p*]
-Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, xp, y, yp, z, p*]
-Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, xp, y, yp, z, p*]
+Reference | double | (6) | Mean for each dimension | Reference position in [*x, px, y, py, z, pz*]
+Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
+Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
 First order moments | double | (6, 6) | See description | <p_i> for all dimensions
 Second order moments | double | (6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)> 
 Third order moments | double | (6, 6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)(p_iii - <p_iii>)> 
