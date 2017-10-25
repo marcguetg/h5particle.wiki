@@ -1,6 +1,6 @@
 # File specification:
 x, y, z are defined in [m]
-xp, yp, p are in Momentum defined as: gamma*beta
+px, py, pz are in Momentum defined as: gamma*beta
 
 
 ## File
@@ -18,7 +18,7 @@ Names | dtype | shape | How to calc when not given | Description
 Reference | double | (6) | Mean for each dimension | Reference position in [*x, xp, y, yp, z, p*]
 Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, xp, y, yp, z, p*]
 Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, xp, y, yp, z, p*]
-First order moments | double | (6, 6) | <x> | See description | <p_i> for all dimensions
+First order moments | double | (6, 6) | See description | <p_i> for all dimensions
 Second order moments | double | (6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)> 
 Third order moments | double | (6, 6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)(p_iii - <p_iii>)> 
 s | double | (1) | NaN | Distance from beginning
@@ -30,9 +30,9 @@ Description | string | max 255 | '' | Descriptive string, will be converted to A
 Names | dtype | description | required 
 :---:|:---:|:---|:---
 x  | double  | Offset in *x* [m] | required
-xp  | double | Momentum offset in *y* | required
+px  | double | Momentum offset in *y* | required
 y  | double  | Offset in *y* [m] | required
-yp  | double | Momentum offset in *y* | required
+py  | double | Momentum offset in *y* | required
 z | double | Offset in *z* [m] | required
 delta | double | Momentum offset in *z* | required
 ID | uint 64 | Unique particle ID | required
