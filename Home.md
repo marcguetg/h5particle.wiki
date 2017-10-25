@@ -47,6 +47,25 @@ The dumper is assured to raise an exception when writing if:
 - Data is not castable to the defind datatype (TypeError)
 - All vectors have the same length (ValueError)
  
+
+Particle Types:
+* Pion-  
+* Muon        
+* Antiproton   
+* Electron     
+* Photon     
+* Positron   
+* Proton     
+* Antimuon
+* Pion+         
+* Pion0
+* Deuteron
+* H2O+, etc
+
+Status:
+* lost
+* alive
+
 ## Proposed implementation in Python:
 Sublcass *H5py.File*
 ### create_group(name='Bunch', **data)
