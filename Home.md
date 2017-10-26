@@ -16,7 +16,6 @@ The parser creates the following attributes for the group. It first tries to get
 Names | dtype | shape | How to calc when not given | Description  
 :---:|:---:|:---:|:---|:---
 Reference | double | (6) | Mean for each dimension | Reference position in [*x, px, y, py, z, pz*]
-Spin | double | (3) | (0, 0, 0) | (x, y, z) components.
 Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
 Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
 First order moments | double | (6, 6) | See description | <p_i> for all dimensions
@@ -41,6 +40,7 @@ ID | uint 64 | Unique particle ID | required
 Species | string max 255 | Particle type | optional
 Status | bool | Particle status (0 = alive, 1 = dead) | optional
 Charge | double | Charge per particle | optional
+Spin(3) | double | (x, y, z) components | optional
 
 The dumper is assured to raise an exception when writing if:
 - Data is not 1D (ValueError)
