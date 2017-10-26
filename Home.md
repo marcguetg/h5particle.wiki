@@ -16,7 +16,7 @@ The parser creates the following attributes for the group. It first tries to get
 Names | dtype | shape | How to calc when not given | Description  
 :---:|:---:|:---:|:---|:---
 Reference | double | (6) | Mean for each dimension | Reference position in [*x, px, y, py, z, pz*]
-Spin | double | (3) | (0, 0, 0) | yaw (x), pitch (y), tilt (z)
+Spin | double | (3) | (0, 0, 0) | (x, y, z) components.
 Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
 Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
 First order moments | double | (6, 6) | See description | <p_i> for all dimensions
