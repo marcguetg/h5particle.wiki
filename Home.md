@@ -16,7 +16,7 @@ The parser creates the following attributes for the group. It first tries to get
 Names | dtype | shape | How to calc when not given | Description  
 :---:|:---:|:---:|:---|:---
 Reference | double | (6) | Mean for each dimension | Reference position in [*x, px, y, py, z, pz*]
-Spin | double | (3) | (0, 0, 0) | yaw, pitch, tilt
+Spin | double | (3) | (0, 0, 0) | yaw (x), pitch (y), tilt (z)
 Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
 Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
 First order moments | double | (6, 6) | See description | <p_i> for all dimensions
@@ -39,7 +39,7 @@ z | double | Offset in *z* [m] | required
 delta | double | Momentum offset in *z* | required
 ID | uint 64 | Unique particle ID | required
 Species | string max 255 | Particle type | optional
-Status | string max 255 | Particle status | optional
+Status | bool | Particle status (0 = alive, 1 = dead) | optional
 Charge | double | Charge per particle | optional
 
 The dumper is assured to raise an exception when writing if:
@@ -49,22 +49,13 @@ The dumper is assured to raise an exception when writing if:
  
 
 Particle Types:
-* Pion-  
-* Muon        
-* Antiproton   
-* Electron     
-* Photon     
-* Positron   
-* Proton     
-* Antimuon
-* Pion+         
-* Pion0
-* Deuteron
-* H2O+, etc
-
-Status:
-* lost
-* alive
+* Names for particles are taken from the Particle Data Booklet
+For molecules we follow the chemical structure which is followed by the molecular charge given in +/-
+* H2O+
+* @M37.5+       Unknown molecule with given mass
+* #12C+         Atom: Carbon-12
+* #235UF6-      Molecule where U is defined isotope
+* CH2@M37.5-    Known molecule with specified mass
 
 ## Proposed implementation in Python:
 Sublcass *H5py.File*
