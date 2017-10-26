@@ -49,8 +49,7 @@ The dumper is assured to raise an exception when writing if:
  
 
 Particle Types:
-* Names for particles are taken from the Particle Data Booklet
-For molecules we follow the chemical structure which is followed by the molecular charge given in +/-
+Names for particles are taken from the Particle Data Booklet. For molecules we follow the chemical structure which is followed by the molecular charge given in +/-
 * H2O+
 * @M37.5+       Unknown molecule with given mass
 * #12C+         Atom: Carbon-12
