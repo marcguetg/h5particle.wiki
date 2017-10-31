@@ -30,16 +30,16 @@ Element index | int 64 | (1) | -1 | Element index
 ### Datasets
 Names | dtype | description | required 
 :---:|:---:|:---|:---
-x  | double  | Offset in *x* [m] | required
-px  | double | Momentum offset in *y* | required
-y  | double  | Offset in *y* [m] | required
-py  | double | Momentum offset in *y* | required
-z | double | Offset in *z* [m] | required
-delta | double | Momentum offset in *z* | required
+x  | double  | *x* [m] with respect to reference | required
+px  | double | *px* [beta_x*gamma] with respect to reference | required
+y  | double  | *y* [m] with respect to reference | required
+py  | double | *py* [beta_y*gamma] with respect to reference | required
+z | double | *z* [m] with respect to reference | required
+pz | double | *pz* [beta_z*gamma] with respect to reference | required
 ID | uint 64 | Unique particle ID | required
 Species | string max 255 | Particle type | optional
 Status | bool | Particle status (0 = alive, 1 = dead) | optional
-Charge | double | Charge per particle | optional
+Weight | double | Amount of particles | optional
 Spin(3) | double | (x, y, z) components | optional
 
 The dumper is assured to raise an exception when writing if:
