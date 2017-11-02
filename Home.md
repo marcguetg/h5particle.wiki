@@ -1,75 +1,67 @@
-# File specification:
-x, y, z are defined in [m]
-px, py, pz are in Momentum defined as: gamma*beta
+# Preface
+This data container should be follow the ideas outlined by [openPMD](https://github.com/openPMD/openPMD-standard/blob/latest/STANDARD.md), as such comparability is desirable, but not strictly required. However it is deliberately planned to be more explicit to allow easy parsing and comparison between outputs from different simulation codes used in the accelerator world.
+
+- strings may only contain ascii chars to increase portability.
+- an example is given in the main in this repo
+
+# Root
+The root consists of the [Dump Groups](#Dump-Groups), with names following this format %06i, note that the standart does not enforce continious names, eg. [000000, 000001, 000055] is fine. In addition to those groups it consists of the following header attributes.
+
+Path | Type |  Description | Required
+:---|:---:|:---|:---:
+/README | string | A top level attribute explaining the datastructure and how to use it. Will probaply be definedin the very end. | yes
+/openPMD | string | version of the format in "MAJOR.MINOR.REVISION", see section "The versions of this standard", minor and revision must not be neglected | yes
+/openPMDextension | uint32 | The bit-mask of unique IDs of applied extensions of the openPMD standard (see: Domain-Specific Extensions); to test for a specific extension ID perform a bit-wise AND operation on openPMDextension. **Would be great if we get our own number.** | yes
+/software | string | the software/code/simulation that created the file including its version | yes | yes
+/author | string | Author and contact for the information in the file | optional
+/date | string | Date of creation in format "YYYY-MM-DD HH:mm:ss tz" | yes
+/timestamp | uint64 |  Posix timestamp. **I know this is redundandent info but it mackes sorting of data easier.** | yes
+
+# Dump Group
+The dump group consists two optional subgroups being the [Mesh Group]{#Mesh-Group) and the [Particle Group](#Particle-Group). In addition it defines the following header attributes:
+
+Path | Type |  Description | Required
+:---|:---:|:---|:---:
+../s | double | Distance traveld from the source. | optional
+../ElementDescription | string | Name or description of particle dump. | optional
+../ElementIndex | uint64 | Element index | optional
+
+# Particle Group
+The particle group should consists of different [Particle Items](#Particle-Item) and , [Particle Map Items](#Particle-Map-Item). The standart defines the following sub-groups:
+
+##### Required
+- 6D coordinates, [Particle Offset Item](#Particle-Offset-Item): They should consist of *x/px/y/py/z or t/pz* and have those names. Each quantity dimension should be independent of the others. This excludes definition momentum in  of px in radians and pz in terms of (pz - <pz>)/<pz>. If desired this columns can still be supplied. To increase accuracy use offset.
+
+- status, [Particle Map Item](#Particle-Map-Item): valueMap[0] is required to be 'Alive' and valueMap[1] is required to be 'InValid'.
+- charge, [Particle Offset Item](#Particle-Offset-Item): This defines the macro particle charge
+- species, [Particle Map Item](#Particle-Map-Item): needs to define the valueMap. Allowed values are non-capital names of elementary particles (eg: electron, proton, positron, ...) or molecules (eg: H3O+ [hydronium], #235U-- [double negatively charged Uranium 235], M15.2+ [undefined particle with charge +elementary charge and 15.2 proton mass])
+
+##### Optional, but defined
+- Spin, [Particle Offset Item](#Particle-Offset-Item): They should be defined by the following names: spinX/spinY/spinZ. Definition of one, requires definition off all three of them.
+
+In addition it defines the following header attributes:
+Path | Type |  Description | Required
+:---|:---:|:---|:---:
+../charge | double | Total bunch charge in [C]. **This is redundandent information but still convinient**. | yes
+../NumberOfParticles | uint64 | Total number of particles. **This is redundandent information but still convinient** | yes
+
+# Particle Offset Item
+Relative Path | Data type | Dimension | Description | Required
+:---|:---:|:---:|:---|:---:
+.../value | 1D Numeric | Attribute/Data set | Position in *x* with respect to .../offset. If constant along all the values it can optinally be replaced by an Attribute instead of a data set. |  yes
+.../offset | Same type as ../value | Attribute | Offset which is added to value. | yes
+.../max | Same type as ../value | Attribute | Maximum of .../value. NaN are ignored +inf is not. | yes
+.../min | Same type as ../value | Attribute | Minimum of .../value. NaN are ignored -inf is not. | yes
+.../unitConversion | double | Attribute | Conversion factor to SI base units. | yes
+.../unitDescription | string | Attribute | Description of the unit. | yes
+.../unitSymbol | string | Attribute | Required even if base unit. **I think it would be great if we could enfore an encoding. I would suggest Latex but would be open to things like html or others.** | yes
+
+# Particle Map Item
+Relative Path | Data type | Dimension | Description | Required
+:---|:---:|:---:|:---|:---:
+.../index | 1D unsigned integer | Attribute/Data set | If constant along all the values it can optinally be replaced by an Attribute instead of a data set. |  yes
+.../valueMap | 1D string | Attribute/Data set | Holds the values to the indexes. | yes
 
 
-## File
- - Attribute
-   - Header Describing the file structure
-  - Groups with individual names
-
-For each writing of a group the parser checks if the attribute *Header* exists if not it creates a header file containg info about the individual values and columns.
-
-## Group
-The parser creates the following attributes for the group. It first tries to get them from the structure. If this fails it calculates them according to the definition below.
-### Attributes
-Names | dtype | shape | How to calc when not given | Description  
-:---:|:---:|:---:|:---|:---
-Reference | double | (6) | Mean for each dimension | Reference position in [*x, px, y, py, z, pz*]
-Min | double | (6) | Minimum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
-Max | double | (6) | Maximum for each dimension | Minumum for each dimension in [*x, px, y, py, z, pz*]
-First order moments | double | (6, 6) | See description | <p_i> for all dimensions
-Second order moments | double | (6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)> 
-Third order moments | double | (6, 6, 6) | See description | <(p_i - <p_i>)(p_ii - <p_ii>)(p_iii - <p_iii>)> 
-s | double | (1) | NaN | Distance from beginning
-q | double | (1) | NaN | Total charge
-n particles | uint 64 | (1) | number of particles| Number of particles
-Description | string | max 255 | '' | Descriptive string, will be converted to ASCII
-Element index | int 64 | (1) | -1 | Element index
-
-### Datasets
-Names | dtype | description | required 
-:---:|:---:|:---|:---
-x  | double  | *x* [m] with respect to reference | required
-px  | double | *px* [beta_x*gamma] with respect to reference | required
-y  | double  | *y* [m] with respect to reference | required
-py  | double | *py* [beta_y*gamma] with respect to reference | required
-z | double | *z* [m] with respect to reference | required
-pz | double | *pz* [beta_z*gamma] with respect to reference | required
-ID | uint 64 | Unique particle ID | required
-Species | string max 255 | Particle type | optional
-Status | bool | Particle status (0 = alive, 1 = dead) | optional
-Weight | double | Amount of particles | optional
-Spin(3) | double | (x, y, z) components | optional
-
-The dumper is assured to raise an exception when writing if:
-- Data is not 1D (ValueError)
-- Data is not castable to the defind datatype (TypeError)
-- All vectors have the same length (ValueError)
- 
-
-Particle Types:
-Names for particles are taken from the Particle Data Booklet. For molecules we follow the chemical structure which is followed by the molecular charge given in +/-
-* H2O+
-* @M37.5+       Unknown molecule with given mass
-* #12C+         Atom: Carbon-12
-* #235UF6-      Molecule where U is defined isotope
-* CH2@M37.5-    Known molecule with specified mass
-
-## Proposed implementation in Python:
-Sublcass *H5py.File*
-### create_group(name='Bunch', **data)
-##### Input
-Name | Description
-:---:| ---
-Name | Name of the group, if group already exist dumper is assured to raise an exception (ValueError). 
-Data | Is required to have at least all the values defined in *Datasets*. If attributes are decleared they are taken otherwhise they are calculated according their definition in *Attributes*
-##### Output
-Like for the baseclass it returns the group.
-
-# SDDS binding:
-- Does not write Species or Status
-- Forces reference particle to [0, 0, 0, 0, 0, mean momentum] by default
-- Following values can be specifically defined: Reference particle, q, s, description
-- When read discard Species
-- Dump each particle with Status != Alive when Status is defined
+# Mesh Group
+**Somebody with more experience in that topic should write this section.**
