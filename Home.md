@@ -25,12 +25,13 @@ Path | Type |  Description | Required
 ../s | double | Distance traveld from the source. | optional
 ../ElementDescription | string | Name or description of particle dump. | optional
 ../ElementIndex | uint64 | Element index | optional
+../RotationMatrix | (3, 3) double | Rotation Matrix | optional
 
 # Particle Group
-The particle group should consists of different [Particle Items](#Particle-Item) and , [Particle Map Items](#Particle-Map-Item). The standart defines the following sub-groups:
+The particle group should consists of different [Particle Items](#Particle-Item) and , [Particle Map Items](#Particle-Map-Item). The standard defines the following sub-groups:
 
 ##### Required
-- 6D coordinates, [Particle Offset Item](#Particle-Offset-Item): They should consist of *x/px/y/py/z or t/pz* and have those names. Each quantity dimension should be independent of the others. This excludes definition momentum in  of px in radians and pz in terms of (pz - <pz>)/<pz>. If desired this columns can still be supplied. To increase accuracy use offset.
+- 6D coordinates, [Particle Offset Item](#Particle-Offset-Item): They should consist of *x/px/y/py/z or t/pz* and have those names. Each quantity dimension should be independent of the others. If desired this columns can still be supplied. To increase accuracy use offset.
 
 - status, [Particle Map Item](#Particle-Map-Item): valueMap[0] is required to be 'Alive' and valueMap[1] is required to be 'InValid'.
 - charge, [Particle Offset Item](#Particle-Offset-Item): This defines the macro particle charge
@@ -40,13 +41,17 @@ The particle group should consists of different [Particle Items](#Particle-Item)
 - Spin, [Particle Offset Item](#Particle-Offset-Item): They should be defined by the following names: spinX/spinY/spinZ. Definition of one, requires definition off all three of them.
 
 In addition it defines the following header attributes:
+
 Path | Type |  Description | Required
 :---|:---:|:---|:---:
 ../charge | double | Total bunch charge in [C]. **This is redundandent information but still convinient**. | yes
 ../NumberOfParticles | uint64 | Total number of particles. **This is redundandent information but still convinient** | yes
+../firstOrderMoment | (6) double | First order beam moments **Good for a fast viewer** | yes
+../secondOrderMoment | (6, 6) double | Second order beam moments **Good for a fast viewer** | yes
+../thirdOrderMoment | (6, 6, 6) double | Third order beam moments **Good for a fast viewer** | yes
 
 # Particle Offset Item
-Relative Path | Data type | Dimension | Description | Required
+Relative Path | Type | Dimension | Description | Required
 :---|:---:|:---:|:---|:---:
 .../value | 1D Numeric | Attribute/Data set | Position in *x* with respect to .../offset. If constant along all the values it can optinally be replaced by an Attribute instead of a data set. |  yes
 .../offset | Same type as ../value | Attribute | Offset which is added to value. | yes
@@ -54,7 +59,7 @@ Relative Path | Data type | Dimension | Description | Required
 .../min | Same type as ../value | Attribute | Minimum of .../value. NaN are ignored -inf is not. | yes
 .../unitConversion | double | Attribute | Conversion factor to SI base units. | yes
 .../unitDescription | string | Attribute | Description of the unit. | yes
-.../unitSymbol | string | Attribute | Required even if base unit. **I think it would be great if we could enfore an encoding. I would suggest Latex but would be open to things like html or others.** | yes
+.../unitSymbol | string | Attribute | Required even if base unit. **I think it would be great if we could enforce an encoding. I would suggest Latex but would be open to things like html or others.** | yes
 
 # Particle Map Item
 Relative Path | Data type | Dimension | Description | Required
