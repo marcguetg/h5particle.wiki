@@ -132,7 +132,7 @@ standard:
     - Example: `After each time step we randomly removed 5 particles.`
 
 
-Snapshots Storage
+Snapshot Storage
 -----------------
 
 Snapshot index numbers can be encoded in either the file name of each master-file or in groups of the same file. 
@@ -200,7 +200,7 @@ Each `basePath` directory can have the following attributes:
     - Example: `1.0e3`
 
 
-
+# MARKER: NOTHING BELOW HAS BEEN EDITED YET.
 
 
 Scalar, Vector and Tensor Records
