@@ -1,7 +1,7 @@
 The openPMD Standard
 ====================
 
-VERSION: **1.0.0** (November 11th, 2015)
+VERSION: **2.0.0** (MMM? DD?, YYYY?)
 
 Conventions Throughout these Documents
 --------------------------------------
@@ -12,7 +12,7 @@ interpreted as described in [RFC 2119](http://tools.ietf.org/html/rfc2119).
 
 All `keywords` in this standard are case-sensitive.
 
-The naming *(float)* without a closer specification is used if the implementor
+The name **float**, without a closer specification, is used if the implementor
 can choose which kind of floating point precision shall be used.
 The naming *(uint)* and *(int)* without a closer specification is used if the
 implementor can choose which kind of (un)signed integer type shall be used.
@@ -42,6 +42,11 @@ example only add new (ideally optional or recommended) keywords.
 Revisions are reserved for typos and clarification in the standard (but not
 for changes in keywords).
 
+Definitions
+-----------
+
+  - `Snapshot`: A snapshot can be the particles and fields at a specific time (specific iteration), or can be the
+particles and fields for a specific bunch, etc.
 
 Hierarchy of the Data File
 --------------------------
@@ -59,8 +64,8 @@ while allowing for each of those to assign
 
 We define the following placeholders and reserved characters:
 
-  - `/`: separator of groups
-  - `%T`: an iteration (unsigned integer type,
+  - `/`: Separator of groups
+  - `%T`: Snapshot (or iteration) number. (unsigned integer type,
                         same range as a 64bit unsigned integer).
 
 **Paths** to **groups** end on `/`, e.g., `/mySubGroup/` and **data sets** end
@@ -76,30 +81,20 @@ Each file's *root* directory (path `/`) must at leat contain the attributes:
     - example: `1.0.0`
 
   - `openPMDextension`
-    - type: *(uint32)*
-    - description: the bit-mask of unique IDs of applied extensions of the
-                   openPMD standard
+    - type: *(string)*
+    - description: Colon `:` delimited list of extensions to the openPMD standard
                    (see: *Domain-Specific Extensions*);
-                   to test for a specific extension `ID` perform a bit-wise
-                   `AND` operation on `openPMDextension`:
-                   `extension_1_used = (( openPMDextension AND ID ) == ID)`
-    - note: if only one extension is used at a time, the value for
-            `openPMDextension` is simply the `ID` of the extension
     - examples:
-      - `0`: only the base standard is used
-      - `1`: the base standard and the extension with ID `1` apply for the file
-      - general case (discouraged in this version of the standard):
-             `openPMDextension=0 OR <ID1> OR <ID2> OR <...>` (bit-wise `OR`)
+      - `ED-PIC`: Use the ED-PIC extension (see below).
+      - ` `: Blank means no extension are used
 
   - `basePath`
     - type: *(string)*
-    - description: a common prefix for all data sets and sub-groups of a
-                   specific iteration;
-                   this string only indicates *how* the data is stored,
-                   to create a real path from it replace all occurrences
-                   of `%T` with the integer value of the iteration, e.g.,
-                   `/data/%T` becomes `/data/100`
-    - allowed value: fixed to `/data/%T/` for this version of the standard
+    - description: The common prefix for all data sets and sub-groups of a specific iteration.
+                   To create a real path from it replace all occurrences
+                   of `%T` with the integer value of the snapshot, e.g.,
+                   `/data/%T` becomes `/data/100`, etc.
+    - Example: `/data/%T/`
 
   - `meshesPath`
     - type: *(string)*
