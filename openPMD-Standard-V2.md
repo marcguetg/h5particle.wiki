@@ -65,132 +65,142 @@ Each file's *root* directory (path `/`) can contain the attributes:
     - Description: Version of the Standard. Format is: "MAJOR.MINOR.REVISION",
                    See section "The versions of this standard".
                    Minor and revision must not be neglected
-    - Example: `1.0.0`
+    - Example: `2.0.0`
 
   - `openPMDextension`
-    - Type: Required *(string)*
+    - Type: Optional *(string)*
     - Description: Colon `:` delimited list of extensions to the openPMD standard
                    (see: *Domain-Specific Extensions*);
     - Examples:
       - `ED-PIC`: Use the ED-PIC extension (see below).
-      - ` `: Blank means no extension are used
+      - ` `: If not present or blank means no extension are used.
 
   - `basePath`
-    - type: Required *(string)*
-    - description: The common prefix for all data sets and sub-groups of a specific iteration.
+    - Type: Required *(string)*
+    - Description: The common prefix for all data sets and sub-groups of a specific snapshot.
                    To create a real path from it replace all occurrences
                    of `%T` with the integer value of the snapshot, e.g.,
                    `/data/%T` becomes `/data/100`, etc.
     - Example: `/data/%T/`
 
   - `meshesPath`
-    - type: Optional *(string)*
-    - description: Path *relative* from the `basePath` to the mesh records. If not present there is no mesh data.
-    - example: `meshes/`
+    - Type: Optional *(string)*
+    - Description: Path *relative* from the `basePath` to the mesh records. If not present there is no mesh data.
+    - Example: `meshes/`
 
   - `particlesPath`
-    - type: Optional *(string)*
-    - description: Path *relative* from the `basePath` to the groups for each
+    - Type: Optional *(string)*
+    - Description: Path *relative* from the `basePath` to the groups for each
                    particle species and the records they include. If not present there is no particle data.
-    - example: `particles/`
+    - Example: `particles/`
+
+  - `coordinateSystem`
+    - Type Required *(string)*
+    - Description: Are particle coordinates in the "global" coordinate system are in the curvilinear
+    coordinates of the lattice?
+    - allowed values:
+      - `global` (Global coordinate system)
+      - `lattice` (curvilinear coordinates of the lattice)
 
   - `author`
-    - type: Recommended *(string)*
-    - description: Author and contact for the information in the file
-    - example: `Axel Huebl <a.huebl@hzdr.de>`
+    - Type: Recommended *(string)*
+    - Description: Author and contact for the information in the file.
+    - Example: `Axel Huebl <a.huebl@hzdr.de>`
 
   - `software`
-    - type: Recommended *(string)*
-    - description: The software/code/simulation that created the file
-    - example: `PIConGPU`, `Warp`
+    - Type: Recommended *(string)*
+    - Description: The software/code/simulation that created the file.
+    - Example: `PIConGPU`, `Warp`
 
   - `softwareVersion`
-    - type: Recommended *(string)*
-    - description: The version of the software/code/simulation that created the
-                   file
-    - example: `1.2.1`, `80c7551`, `rev42`
+    - Type: Recommended *(string)*
+    - Description: The version of the software/code/simulation that created the file.
+    - Example: `1.2.1`, `80c7551`, `rev42`
 
   - `date`
-    - type: Recommended *(string)*
-    - description: Date of creation in format "YYYY-MM-DD HH:mm:ss tz"
-    - example: `2015-12-02 17:48:42 +0100`
+    - Type: Recommended *(string)*
+    - Description: Date of creation in format "YYYY-MM-DD HH:mm:ss tz"
+    - Example: `2015-12-02 17:48:42 +0100`
 
 Each group and data set may contain the attribute **comment** for general
 human-readable documentation, e.g., for features not yet covered by the
 standard:
 
   - `comment`
-    - type: Optional *(string)*
-    - description: An arbitrary comment
-    - example: `After each time step we randomly removed 5 particles.`
+    - Type: Optional *(string)*
+    - Description: An arbitrary comment
+    - Example: `After each time step we randomly removed 5 particles.`
 
 
-Iterations and Time Series
---------------------------
+Snapshots Storage
+-----------------
 
-Snapshots index numbers can be encoded in either the file name of each master-file or in groups of the same file. 
+Snapshot index numbers can be encoded in either the file name of each master-file or in groups of the same file. 
 
 The chosen style shall not vary within a related set of snapshots.
 
 Each file's *root* directory (path `/`) can define the attributes:
 
   - `snapshotEncoding`
-    - type: Required *(string)*
-    - description: tells if other iterations of this series, from the
-                   file-format's API point of view, encoded in the same file or
-                   is an other `open/close` call necessary to access other
-                   iterations
+    - Type: Required *(string)*
+    - Description: Tells if there are multiple files with one file per snapshot ("file based") or if all the
+    snapshots are contained in one file ("group based").
     - allowed values:
       - `fileBased` (multiple files)
       - `groupBased` (one file)
 
-  - `iterationFormat`
-    - type: Required *(string)*
-    - description: A well defined string with the iteration `%T` placeholder
-                   defining either the series of files (`fileBased`) or the
-                   series of groups within a single file (`groupBased`)
-                   that allows to extract the snapshot from it.
-                   For `fileBased` formats the snapshot index must be included
-                   in the file name.
-                   The format depends on the selected `snapshotEncoding` method.
-    - examples:
-      - for `fileBased`:
-        - `filename_%T.h5` (without file system directories)
-      - for `groupBased`:
-        - `/data/%T/` (must be equal to and encoded in the `basePath`)
+  - `snapshotFileFormat`
+    - Type: Required (if `snapshotEncoding` = `fileBased`) *(string)*
+    - Description: A string with the snapshot `%T` placeholder
+                   defining either the format used to construct file names when `snapshotEncoding`
+    is set to `fileBased`.
+    - Examples:
+        - `filenameprefix_%T.h5` (without file system directories)
 
 
-Required Attributes for the `basePath`
+Attributes for the `basePath`
 --------------------------------------
 
-In addition to holding information about the iteration, each series of
-files  (`fileBased`) or series of groups (`groupBased`) should have
-attributes that describe the current time and the last
-time step.
+Each `basePath` directory can have the following attributes:
 
  - `time`
-   - type: *(float)*
-   - description: the time corresponding to this iteration. Because at
-                  one given iteration, different quantities may be defined
+   - Type: Optional *(float)*
+   - Description: The time corresponding to this snapshot. Because at
+                  one given snapshot, different quantities may be defined
                   at different times (e.g. in a staggered code), this time is
-                  defined as a global reference time for this iteration. This
+                  defined as a global reference time for this snapshot. This
                   ambiguity is then resolved at the *record* level (see below),
                   where each quantity has an attribute `timeOffset` which
                   corresponds to its offset with respect the reference `time`.
-   - example: In a staggered PIC code, the `time` attribute can be the time at
+   - Example: In a staggered PIC code, the `time` attribute can be the time at
               which the electric field is defined, and the magnetic field would
               then have a non-zero `timeOffset`.
 
  - `dt`
-   - type: *(float)*
-   - description: The latest time step (that was used to reach this iteration).
-                  This is needed at the iteration level, since the time step
-                  may vary from iteration to iteration in certain codes.
+   - Type: Optional *(float)*
+   - Description: The latest time step (that was used to reach this snapshot).
+                  This is needed at the snapshot level, since the time step
+                  may vary from snapshot to snapshot in certain codes.
 
  - `timeUnitSI`
-    - type: *(double / REAL8)*
-    - description: a conversation factor to convert `time` and `dt` to `seconds`
-    - example: `1.0e-16`
+    - Type: Required if `time` or `dt` is present *(float)*
+    - Description: a conversation factor to convert `time` and `dt` to `seconds`
+    - Example: `1.0e-16`
+
+
+ - `s`
+   - Type: Optional *(float)*
+   - Description: For specifying the longitudinal **s** position when using  `coordinateSystem` set
+   to `lattice`. Variations from this position can be specified on a particle-by-particle basis
+   using the `z` attribute at the *record* level (see below).
+
+ - `sUnitSI`
+    - Type: Required if `s` is present *(float)*
+    - Description: a conversation factor to convert `s` to `meters`
+    - Example: `1.0e3`
+
+
+
 
 
 Scalar, Vector and Tensor Records
@@ -212,24 +222,24 @@ the `record` is the `component` (and vice versa).
 ### Naming conventions
 
   - names of `records` and `components`
-    - type: *(string)*
-    - description: names of records and their components are only allowed to
+    - Type: *(string)*
+    - Description: names of records and their components are only allowed to
                    contain the characters `a-Z`, the numbers `0-9` and the
                    underscore `_` (the regex `\w`)
     - rationale: this avoids incompatibilities between file formats and
                  allows efficient parsing via regular expressions
 
   - `scalar` record
-    - type: *(any type)*
+    - Type: *(any type)*
     - data set: `recordName` unique name in group `basePath` +
                 `meshesPath` or alternatively in `basePath` +
                 `particleName` + `particlesPath`
-    - examples:
+    - Examples:
       - `/data/meshes/temperature`
       - `/data/particles/electrons/charge`
 
   - `vector` records
-    - type: *(any type)*
+    - Type: *(any type)*
     - data sets: `recordName/x`, `recordName/y`, `recordName/z` when
                  writing the *Cartesian* components of the vectors;
                  `recordName/r`, `recordName/t`, `recordName/z` when
@@ -237,7 +247,7 @@ the `record` is the `component` (and vice versa).
                  Here `recordName` is a sub-group. The components `x`,
                  `y`, `z` (or respectively `r`, `t`, `z`) are data
                  sets of `scalar` meshes.
-    - examples:
+    - Examples:
       - `/data/meshes/F/`
         - `x`
         - `y`
@@ -265,8 +275,8 @@ The following attributes must be stored additionally with the `meshName` record
 meshes):
 
   - `geometry`
-    - type: *(string)*
-    - description: geometry of the mesh of the mesh record, right-handed
+    - Type: *(string)*
+    - Description: geometry of the mesh of the mesh record, right-handed
                    coordinate systems are imposed
     - allowed values:
       - `cartesian`: standard Cartesian mesh
@@ -287,19 +297,19 @@ meshes):
       - `other`
 
   - `geometryParameters`
-    - type: *(string)*
-    - description: additional parameters for the geometry, separated by a `;`,
+    - Type: *(string)*
+    - Description: additional parameters for the geometry, separated by a `;`,
                    this attribute is required when `geometry` is
                    `thetaMode`,  but can be omitted if geometry is `cartesian`
-    - examples:
+    - Examples:
       - for `thetaMode` geometry:
         - `m=3;imag=+` (3 *modes* and using a `+` sign for the definition of
                         the *imaginary* part)
                        ![definition of imaginary part](img/cylindrical.png)
 
   - `dataOrder`
-    - type: *(string)*
-    - description: used for the reading of 1-dimensional arrays of N elements,
+    - Type: *(string)*
+    - Description: used for the reading of 1-dimensional arrays of N elements,
                    where N is the number of dimensions in the simulation;
                    these should be in the ordering of variation for the indexes
                    for matrices as defined by the index-operator (`[...][...]`)
@@ -317,9 +327,9 @@ meshes):
       - `F` if data is written by a Fortran code
 
   - `axisLabels`
-    - type: 1-dimensional array containing N *(string)*
+    - Type: 1-dimensional array containing N *(string)*
             elements, where N is the number of dimensions in the simulation
-    - description: ordering of the labels for the `geometry` of the mesh
+    - Description: ordering of the labels for the `geometry` of the mesh
     - advice to implementors: in the ordering of variation for the indexes for
                               matrices as defined by the index-operator
                               (`[...][...]`) of the writing code
@@ -327,15 +337,15 @@ meshes):
                               information if you need to invert the access to
                               `axisLabels` (and other attributes that use the
                               same definition)
-    - examples:
+    - Examples:
       - 3D `cartesian`: `("x", "y", "z")` or `("z", "y", "x")`
       - 2D `cartesian`: `("x", "y")` or `("y", "x")`
       - `thetaMode`: `("r", "z")` or `("z", "r")`
 
   - `gridSpacing`
-    - type: 1-dimensional array containing N *(float)*
+    - Type: 1-dimensional array containing N *(float)*
             elements, where N is the number of dimensions in the simulation
-    - description: spacing of the grid points along each dimension (in the
+    - Description: spacing of the grid points along each dimension (in the
                    units of the simulation); this refers to the spacing of the
                    actual record that is written to the file, not that of the
                    simulation grid. (The record written may be down-sampled, as
@@ -344,30 +354,30 @@ meshes):
                               the axes in `axisLabels`
 
   - `gridGlobalOffset`
-    - type: 1-dimensional array containing N *(double / REAL8)*
+    - Type: 1-dimensional array containing N *(double / REAL8)*
             elements, where N is the number of dimensions in the simulation
-    - description: start of the current domain of the simulation (position of
+    - Description: start of the current domain of the simulation (position of
                    the beginning of the first cell) in simulation units
     - advice to implementors: the order of the N values must be identical to
                               the axes in `axisLabels`
 
-    - example: `(0.0, 100.0, 0.0)` or `(0.5, 0.5, 0.5)`
+    - Example: `(0.0, 100.0, 0.0)` or `(0.5, 0.5, 0.5)`
 
   - `gridUnitSI`
-    - type: *(double / REAL8)*
-    - description: unit-conversion factor to multiply each value in
+    - Type: *(double / REAL8)*
+    - Description: unit-conversion factor to multiply each value in
                    `gridSpacing` and `gridGlobalOffset`, in order to convert
                    from simulation units to SI units
-    - example: `1.0e-9`
+    - Example: `1.0e-9`
 
 The following attributes must be stored with each `scalar record` and each
 *component* of a `vector record`:
 
   - `position`
-    - type: 1-dimensional array of N *(float)* where N is the number of
+    - Type: 1-dimensional array of N *(float)* where N is the number of
             dimensions in the simulation.
     - range of each value: `[ 0.0 : 1.0 )`
-    - description: relative position of the component on the current element of
+    - Description: relative position of the component on the current element of
                    the mesh/grid/node/cell/voxel;
                    `0.0` means at the beginning of the mesh element and `1.0` is
                    the beginning of the next mesh element;
@@ -390,30 +400,30 @@ As with general `vector` records, compound particle vector records
 are again split in scalar components that are stored in a common
 sub-group `particleName/recordName/`
 (see: *Scalar, Vector and Tensor Records*). Also, record components that are
-constant for all particles of a species (and iteration) can be replaced with a
+constant for all particles of a species (and snapshot) can be replaced with a
 short-hand notation (see: *Constant Record Components*).
 
 ### Records for each `Particle Species`
 
   - `position/` + components such as `x`, `y`, `z`
-    - type: each component in *(float)* or *(int)* or *(uint)*
+    - Type: each component in *(float)* or *(int)* or *(uint)*
     - scope: *required*
-    - description: component-wise position of a particle, relative to
+    - Description: component-wise position of a particle, relative to
                    `positionOffset`
-    - example: use only `x` and `y` in 2D, use `x` in 1D
+    - Example: use only `x` and `y` in 2D, use `x` in 1D
 
   - `positionOffset/` + components such as `x`, `y`, `z`
-    - type: each component in *(float)* or *(int)* or *(uint)*
+    - Type: each component in *(float)* or *(int)* or *(uint)*
     - scope: *required*
-    - description: an offset to be added to each element of `position`
+    - Description: an offset to be added to each element of `position`
     - rationale: for precision reasons and visualization purposes, it is
-                 often more useful to define all positions of an iteration
+                 often more useful to define all positions of an snapshot
                  relative to an offset; extensions might use this record to
                  define relations to mesh records
     - advice to implementors: to reduce read/write accesses and memory
                               consumption, it is often useful to implement this
                               with `constant record components`
-    - example: reading example (with h5py) in Python:
+    - Example: reading example (with h5py) in Python:
 ```python
 def is_const_record(record_name, component_name) :
     return ("value" in record_name["component_name"].attrs.keys())
@@ -436,9 +446,9 @@ x = position_x_relative + position_x_offset
 ```
 
   - `id`
-    - type: *(uint64 / UNSIGNED8)*
+    - Type: *(uint64 / UNSIGNED8)*
     - scope: *optional*
-    - description: a globally-unique identifying integer for each particle,
+    - Description: a globally-unique identifying integer for each particle,
                    that can be used to, e.g., track particles. This
                    identifying integer should be truly unique within the
                    simulation; in particular, even among different particle
@@ -474,34 +484,34 @@ are *required* and the entries in each record are stored in a per particle
 patch order:
 
   - `numParticles`
-    - type: *(uint64 / UNSIGNED8)*
-    - description: number of particles in this patch
-    - examples:
+    - Type: *(uint64 / UNSIGNED8)*
+    - Description: number of particles in this patch
+    - Examples:
       - serial, one patch: the global number of all particles
       - parallel, e.g. MPI: the number of particles of a MPI rank;
                             the sum of all entries in this record is the global
                             number of particles
 
   - `numParticlesOffset`
-    - type: *(uint64 / UNSIGNED8)*
-    - description: offset within the one-dimensional records of the particle
+    - Type: *(uint64 / UNSIGNED8)*
+    - Description: offset within the one-dimensional records of the particle
                    species where the first particle in this patch is stored
-    - examples:
+    - Examples:
       - serial, one patch: `0`
       - parallel, e.g. MPI: the number of particles of all MPI ranks' patches
                             that were stored before this one
 
   - `offset/` + components such as `x`, `y`, `z`
-    - type: each component in *(float)* or *(int)* or *(uint)*
-    - description: absolute position (`position` + `positionOffset` as defined
+    - Type: each component in *(float)* or *(int)* or *(uint)*
+    - Description: absolute position (`position` + `positionOffset` as defined
                    above) where the particle patch begins:
                    defines the (inclusive) lower bound with positions that are
                    associated with the patch;
                    the same requirements as for regular record components apply
 
   - `extent/` + components such as `x`, `y`, `z`
-    - type: each component in *(float)* or *(int)* or *(uint)*
-    - description: extent of the particle patch; the `offset` + `extent` must
+    - Type: each component in *(float)* or *(int)* or *(uint)*
+    - Description: extent of the particle patch; the `offset` + `extent` must
                    be larger than the maximum absolute position of particles in
                    the patch as the exact upper bound of position `offset` +
                    `extent` is excluded from the patch;
@@ -528,19 +538,19 @@ attributes must be added:
 Reminder: for scalar records the `record` itself is also the `component`.
 
   - `unitSI`
-    - type: *(double / REAL8*)
-    - description: a conversation factor to multiply data with to be
+    - Type: *(double / REAL8*)
+    - Description: a conversation factor to multiply data with to be
                    represented in SI
     - rationale: can also be used to scale a dimension-less `component`
     - rationale: if the `component` is dimension-less and in the right scaling
                  or already in SI, e.g., an index counter, set this to `1.0`
-    - example: `2.99792e8`
+    - Example: `2.99792e8`
 
 ### Required for each `Record`
 
   - `unitDimension`
-    - type: array of 7 *(double / REAL8)*
-    - description: powers of the 7 base measures characterizing the record's
+    - Type: array of 7 *(double / REAL8)*
+    - Description: powers of the 7 base measures characterizing the record's
                    unit in SI (length L, mass M, time T, electric current I,
                    thermodynamic temperature theta, amount of substance N,
                    luminous intensity J)
@@ -555,7 +565,7 @@ Reminder: for scalar records the `record` itself is also the `component`.
                               electric field strengths, mass, energy, etc.
                               in the respect of the power of the base units
                               given here
-    - examples:
+    - Examples:
       - "m / s" is of dimension `L=1` and `T=-1`,
         store array `(1., 0., -1., 0., 0., 0., 0.)`
       - "N = kg * m / s^2", store array `(1., 1., -2., 0., 0., 0., 0.)`
@@ -565,13 +575,13 @@ Reminder: for scalar records the `record` itself is also the `component`.
                         `(1., 1., -3., -1., 0., 0., 0.)`
 
   - `timeOffset`
-    - type: *(float)*
-    - description: the offset between the time at which this record is
+    - Type: *(float)*
+    - Description: the offset between the time at which this record is
                    defined and the `time` attribute of the `basePath` level.
                    This should be written in the same unit system as `time`
                    (see `basePath`; i.e., it should be multiplied by
                    `timeUnitSI` to get the actual time in seconds.)
-    - example: In a staggered PIC code, if `time` is chosen to correspond to
+    - Example: In a staggered PIC code, if `time` is chosen to correspond to
                the time at which the electric field is defined, and if `dt`
                is e.g. 1.e-5, `timeOffset` would be 0.5e-5 for the magnetic
                field and 0. for the electric field.
@@ -594,7 +604,7 @@ of the unit in the corresponding `comment` attribute.
 Constant Record Components
 --------------------------
 
-For records components that are constant (for a certain iteration), replacing
+For records components that are constant (for a certain snapshot), replacing
 the record component with a group attribute of the same name is possible, as
 described in the following paragraphs. For scalar records, the component is as
 usual the record itself.
@@ -684,7 +694,7 @@ Reader implementations that officially want to add support for the openPMD
 standard must fulfill the following requirements:
 
 - version checking:
-  - description: in case the reader only supports a specific version of the
+  - Description: in case the reader only supports a specific version of the
                  standard, the reader must abort on missing implementations
                  of major version changes;
                  see section "The versions of this standard"
