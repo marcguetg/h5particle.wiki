@@ -12,7 +12,7 @@ interpreted as described in [RFC 2119](http://tools.ietf.org/html/rfc2119).
 
 All `keywords` in this standard are case-sensitive.
 
-The name **float**, without a closer specification, is used if the implementor
+The name *(float)*, without a closer specification, is used if the implementor
 can choose which kind of floating point precision shall be used.
 The naming *(uint)* and *(int)* without a closer specification is used if the
 implementor can choose which kind of (un)signed integer type shall be used.
@@ -45,51 +45,38 @@ for changes in keywords).
 Definitions
 -----------
 
-  - `Snapshot`: A snapshot can be the particles and fields at a specific time (specific iteration), or can be the
-particles and fields for a specific bunch, etc.
+  - `Snapshot`: A snapshot can be the particles and fields at a specific time or specific iteration (simulation cycle), or can be the particles and fields for a specific bunch, etc. Essentially, the data is divided into a number of snapshots. Each snapshot is assigned an index number.
 
 Hierarchy of the Data File
 --------------------------
 
-The used hierarchical data file format must provide the capability to
-
-  - create groups and sub-groups (in-file directories)
-  - create multi-dimensional, homogenous array-based data structures
-
-while allowing for each of those to assign
-
-  - multiple, distinct attributes
-    (basic and array floating/integer types, strings)
-  - with platform-independent representation.
-
-We define the following placeholders and reserved characters:
+The following placeholders and reserved characters are defined:
 
   - `/`: Separator of groups
-  - `%T`: Snapshot (or iteration) number. (unsigned integer type,
-                        same range as a 64bit unsigned integer).
+  - `%T`: Snapshot number. (unsigned integer type, same range as a 64bit unsigned integer).
 
 **Paths** to **groups** end on `/`, e.g., `/mySubGroup/` and **data sets** end
 without a `/`, e.g., `dataSet` or `/path/to/dataSet`.
 
-Each file's *root* directory (path `/`) must at leat contain the attributes:
+Each file's *root* directory (path `/`) can contain the attributes:
 
   - `openPMD`
-    - type: *(string)*
-    - description: (targeted) version of the format in "MAJOR.MINOR.REVISION",
-                   see section "The versions of this standard",
-                   minor and revision must not be neglected
-    - example: `1.0.0`
+    - Type: Required *(string)*
+    - Description: Version of the Standard. Format is: "MAJOR.MINOR.REVISION",
+                   See section "The versions of this standard".
+                   Minor and revision must not be neglected
+    - Example: `1.0.0`
 
   - `openPMDextension`
-    - type: *(string)*
-    - description: Colon `:` delimited list of extensions to the openPMD standard
+    - Type: Required *(string)*
+    - Description: Colon `:` delimited list of extensions to the openPMD standard
                    (see: *Domain-Specific Extensions*);
-    - examples:
+    - Examples:
       - `ED-PIC`: Use the ED-PIC extension (see below).
       - ` `: Blank means no extension are used
 
   - `basePath`
-    - type: *(string)*
+    - type: Required *(string)*
     - description: The common prefix for all data sets and sub-groups of a specific iteration.
                    To create a real path from it replace all occurrences
                    of `%T` with the integer value of the snapshot, e.g.,
@@ -97,38 +84,35 @@ Each file's *root* directory (path `/`) must at leat contain the attributes:
     - Example: `/data/%T/`
 
   - `meshesPath`
-    - type: *(string)*
-    - description: path *relative* from the `basePath` to the mesh records
+    - type: Optional *(string)*
+    - description: Path *relative* from the `basePath` to the mesh records. If not present there is no mesh data.
     - example: `meshes/`
 
   - `particlesPath`
-    - type: *(string)*
-    - description: path *relative* from the `basePath` to the groups for each
-                   particle species and the records they include
+    - type: Optional *(string)*
+    - description: Path *relative* from the `basePath` to the groups for each
+                   particle species and the records they include. If not present there is no particle data.
     - example: `particles/`
 
-It is *recommended* that each file's *root* directory (path `/`) further
-contains the attributes:
-
   - `author`
-    - type: *(string)*
+    - type: Recommended *(string)*
     - description: Author and contact for the information in the file
     - example: `Axel Huebl <a.huebl@hzdr.de>`
 
   - `software`
-    - type: *(string)*
-    - description: the software/code/simulation that created the file
+    - type: Recommended *(string)*
+    - description: The software/code/simulation that created the file
     - example: `PIConGPU`, `Warp`
 
   - `softwareVersion`
-    - type: *(string)*
-    - description: the version of the software/code/simulation that created the
+    - type: Recommended *(string)*
+    - description: The version of the software/code/simulation that created the
                    file
     - example: `1.2.1`, `80c7551`, `rev42`
 
   - `date`
-    - type: *(string)*
-    - description: date of creation in format "YYYY-MM-DD HH:mm:ss tz"
+    - type: Recommended *(string)*
+    - description: Date of creation in format "YYYY-MM-DD HH:mm:ss tz"
     - example: `2015-12-02 17:48:42 +0100`
 
 Each group and data set may contain the attribute **comment** for general
@@ -136,24 +120,22 @@ human-readable documentation, e.g., for features not yet covered by the
 standard:
 
   - `comment`
-    - type: *(string)*
-    - description: an arbitrary comment
+    - type: Optional *(string)*
+    - description: An arbitrary comment
     - example: `After each time step we randomly removed 5 particles.`
 
 
 Iterations and Time Series
 --------------------------
 
-Iterations can be encoded in either the file name of each master-file of a
-time step or in groups of the same file. (Here, an *iteration* refers
-to a single simulation cycle.)
+Snapshots index numbers can be encoded in either the file name of each master-file or in groups of the same file. 
 
-The chosen style shall not vary within a related set of iterations.
+The chosen style shall not vary within a related set of snapshots.
 
-Each file's *root* directory (path `/`) must further define the attributes:
+Each file's *root* directory (path `/`) can define the attributes:
 
-  - `iterationEncoding`
-    - type: *(string)*
+  - `snapshotEncoding`
+    - type: Required *(string)*
     - description: tells if other iterations of this series, from the
                    file-format's API point of view, encoded in the same file or
                    is an other `open/close` call necessary to access other
@@ -163,14 +145,14 @@ Each file's *root* directory (path `/`) must further define the attributes:
       - `groupBased` (one file)
 
   - `iterationFormat`
-    - type: *(string)*
-    - description: a well defined string with the iteration `%T` placeholder
+    - type: Required *(string)*
+    - description: A well defined string with the iteration `%T` placeholder
                    defining either the series of files (`fileBased`) or the
                    series of groups within a single file (`groupBased`)
-                   that allows to extract the iteration from it;
-                   for `fileBased` formats the iteration must be included
-                   in the file name;
-                   the format depends on the selected `iterationEncoding` method
+                   that allows to extract the snapshot from it.
+                   For `fileBased` formats the snapshot index must be included
+                   in the file name.
+                   The format depends on the selected `snapshotEncoding` method.
     - examples:
       - for `fileBased`:
         - `filename_%T.h5` (without file system directories)
