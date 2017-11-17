@@ -75,30 +75,21 @@ Each file's *root* directory (path `/`) can contain the attributes:
       - `ED-PIC`: Use the ED-PIC extension (see below).
       - ` `: If not present or blank means no extension are used.
 
-  - `basePath`
+ - `basePath`
     - Type: Required *(string)*
     - Description: The common prefix for all data sets and sub-groups of a specific snapshot.
                    To create a real path from it replace all occurrences
                    of `%T` with the integer value of the snapshot, e.g.,
-                   `/data/%T` becomes `/data/100`, etc.
+                   `/data/%T` becomes `/data/100` for snapshot 100,
+                   etc. 
     - Example: `/data/%T/`
 
-  - `meshesPath`
-    - Type: Optional *(string)*
-    - Description: Path *relative* from the `basePath` to the mesh records. If not present there is no mesh data.
-    - Example: `meshes/`
 
-  - `particlesPath`
-    - Type: Optional *(string)*
-    - Description: Path *relative* from the `basePath` to the groups for each
-                   particle species and the records they include. If not present there is no particle data.
-    - Example: `particles/`
-
-  - `coordinateSystem`
+ - `coordinateSystem`
     - Type Required *(string)*
     - Description: Are particle coordinates in the "global" coordinate system are in the curvilinear
     coordinates of the lattice?
-    - allowed values:
+    - Allowed values:
       - `global` (Global coordinate system)
       - `lattice` (curvilinear coordinates of the lattice)
 
@@ -145,7 +136,7 @@ Each file's *root* directory (path `/`) can define the attributes:
     - Type: Required *(string)*
     - Description: Tells if there are multiple files with one file per snapshot ("file based") or if all the
     snapshots are contained in one file ("group based").
-    - allowed values:
+    - Allowed values:
       - `fileBased` (multiple files)
       - `groupBased` (one file)
 
@@ -157,6 +148,30 @@ Each file's *root* directory (path `/`) can define the attributes:
     - Examples:
         - `filenameprefix_%T.h5` (without file system directories)
 
+  - The particle data is stored in the path `<basePath>/particles` and the
+meshes data is stored in the path `<basePath>/meshes`. For example,
+if the `basePath` is `/data/%T`, then
+the full meshes path for snapshot number 123 is `/data/123/meshes/` and
+the full particles path is `/data/123/particles/`. These directories
+are optional and if one or the other is not present, this indicates that the there is no
+particle or mesh data.
+
+  - The `particles/` and `meshes/` directories (if they exist) will
+    contain one or more subdirectories that represent groups of
+    particles or groups of meshes. The naming of the subdirectories is
+    arbitrary. For example, if there are multiple
+    bunches, particle and mesh data may be  grouped bunch-by-bunch so
+    that the the full subdirectory paths could look like
+    `/data/123/particles/bunch1/`, etc. The grouping using
+    subdirectories is manditory even if there is only one group. In
+    this case, the names may look like:
+    `/data/123/particles/electrons/' or `/data/123/meshes/field/`.
+
+ - Another use of the `particles/` and `meshes/` subdirectories is to allow efficient parallel post-processing, checkpointing and visualization
+tools to read records with a size of more than the typical size of a
+local-node's RAM, the records in this sub-group allow to sub-sort particle
+records that are close in the n-dimensional `position` to ensure an
+intermediate level of data locality.
 
 Attributes for the `basePath`
 --------------------------------------
@@ -200,15 +215,9 @@ Each `basePath` directory can have the following attributes:
     - Example: `1.0e3`
 
 
-# MARKER: NOTHING BELOW HAS BEEN EDITED YET.
-
 
 Scalar, Vector and Tensor Records
 ---------------------------------
-
-In general, all data sets shall be stored as homogenous arrays or matrices
-respectively, depending on the (spatial) dimensionality of the record they
-represent.
 
 Records with only a scalar component are stored in a data set with the same name
 as the record. Vector and tensor records shall be represented component-wise as
@@ -217,7 +226,7 @@ equal to the record name.
 
 We refer to the scalar record itself and the vector sub-group as `record`, to
 the data sets in the vector sub-group as `components`. For scalar records,
-the `record` is the `component` (and vice versa).
+`record` and `component` are synonymous.
 
 ### Naming conventions
 
@@ -225,8 +234,8 @@ the `record` is the `component` (and vice versa).
     - Type: *(string)*
     - Description: names of records and their components are only allowed to
                    contain the characters `a-Z`, the numbers `0-9` and the
-                   underscore `_` (the regex `\w`)
-    - rationale: this avoids incompatibilities between file formats and
+                   underscore `_`.
+    -Rationale: this avoids incompatibilities between file formats and
                  allows efficient parsing via regular expressions
 
   - `scalar` record
@@ -240,23 +249,16 @@ the `record` is the `component` (and vice versa).
 
   - `vector` records
     - Type: *(any type)*
-    - data sets: `recordName/x`, `recordName/y`, `recordName/z` when
-                 writing the *Cartesian* components of the vectors;
-                 `recordName/r`, `recordName/t`, `recordName/z` when
-                 writing the *cylindrical* components of the vectors.
-                 Here `recordName` is a sub-group. The components `x`,
-                 `y`, `z` (or respectively `r`, `t`, `z`) are data
-                 sets of `scalar` meshes.
+    - Standard suffixes:
+      - For *Cartesian* coordinates:  `x`, `y`, `z`.
+      - For *Cylindrical* coordinates: `r`, `theta`, `z` (Note: Version 1 of the standard used `t` instead of `theta`.)
+      - For *Spherical* coordinates: `r`,`theta`, `phi`.
     - Examples:
-      - `/data/meshes/F/`
-        - `x`
-        - `y`
-        - `z`
-      - `/data/meshes/F/`
+      - `/data/123/meshes/F/`
         - `r`
-        - `t`
+        - `theta`
         - `z`
-      - `/data/particles/electrons/position/`
+      - `/data/666/particles/electrons/position/`
         - `x`
         - `y`
         - `z`
@@ -275,12 +277,13 @@ The following attributes must be stored additionally with the `meshName` record
 meshes):
 
   - `geometry`
-    - Type: *(string)*
+    - Type: Required *(string)*
     - Description: geometry of the mesh of the mesh record, right-handed
-                   coordinate systems are imposed
-    - allowed values:
-      - `cartesian`: standard Cartesian mesh
-      - `thetaMode`: regularly-spaced mesh in the r-z plane, with
+                   coordinate systems are imposed.
+    - Allowed values:
+      - `cartesian`: Standard Cartesian mesh.
+      - `cylindrical`: Cylindrical mesh.
+      - `thetaMode`: Regularly-spaced mesh in the r-z plane, with
                      Fourier decomposition in the azimuthal direction (See
                      [doi:10.1016/j.jcp.2008.11.017](http://dx.doi.org/10.1016/j.jcp.2008.11.017))
                      In this case, the mesh arrays are stored as a
@@ -293,11 +296,11 @@ meshes):
                      the real part of the mode `1`, then the imaginary part
                      of the mode `1`, then the real part of the mode `2`,
                      etc.)
-      - reserved: `cylindrical`, `spherical`
+      - reserved: `spherical`
       - `other`
 
   - `geometryParameters`
-    - Type: *(string)*
+    - Type: Required *(string)*
     - Description: additional parameters for the geometry, separated by a `;`,
                    this attribute is required when `geometry` is
                    `thetaMode`,  but can be omitted if geometry is `cartesian`
@@ -307,33 +310,14 @@ meshes):
                         the *imaginary* part)
                        ![definition of imaginary part](img/cylindrical.png)
 
-  - `dataOrder`
-    - Type: *(string)*
-    - Description: used for the reading of 1-dimensional arrays of N elements,
-                   where N is the number of dimensions in the simulation;
-                   these should be in the ordering of variation for the indexes
-                   for matrices as defined by the index-operator (`[...][...]`)
-                   of the writing code; can be omitted for 1D records
-    - rationale: in Fortran, ordering of matrices is linearized in memory in
-                 column-major order whereas in C it is row-major; due to that
-                 the index-operators in Fortran and C operate in exactly
-                 opposite order;
-                 supported file-formats keep the order of the writing code's
-                 record components; we still need to store additional
-                 information such as `axisLabels` in a defined order
-    - allowed values:
-      - `C` if data is written by C or a C-like language such as C++, Python,
-        Java
-      - `F` if data is written by a Fortran code
-
   - `axisLabels`
     - Type: 1-dimensional array containing N *(string)*
             elements, where N is the number of dimensions in the simulation
     - Description: ordering of the labels for the `geometry` of the mesh
-    - advice to implementors: in the ordering of variation for the indexes for
+    - Advice to implementors: in the ordering of variation for the indexes for
                               matrices as defined by the index-operator
                               (`[...][...]`) of the writing code
-    - advice to implementors: query the record's `dataOrder` to get the
+    - Advice to implementors: query the record's `dataOrder` to get the
                               information if you need to invert the access to
                               `axisLabels` (and other attributes that use the
                               same definition)
@@ -350,7 +334,7 @@ meshes):
                    actual record that is written to the file, not that of the
                    simulation grid. (The record written may be down-sampled, as
                    compared to the simulation grid).
-    - advice to implementors: the order of the N values must be identical to
+    - Advice to implementors: the order of the N values must be identical to
                               the axes in `axisLabels`
 
   - `gridGlobalOffset`
@@ -358,7 +342,7 @@ meshes):
             elements, where N is the number of dimensions in the simulation
     - Description: start of the current domain of the simulation (position of
                    the beginning of the first cell) in simulation units
-    - advice to implementors: the order of the N values must be identical to
+    - Advice to implementors: the order of the N values must be identical to
                               the axes in `axisLabels`
 
     - Example: `(0.0, 100.0, 0.0)` or `(0.5, 0.5, 0.5)`
@@ -388,39 +372,22 @@ The following attributes must be stored with each `scalar record` and each
 Particle Records
 ----------------
 
-Each `particle species` shall be represented as a group `particleName/` that
-contains all its records. Particles records are generally represented in
-one-dimensional contiguous records, where the n-th entry in
-`particleName/recordNameA` and the n-th entry in `particleName/recordNameB`
-belong to the same particle.
-
-### Naming conventions
-
-As with general `vector` records, compound particle vector records
-are again split in scalar components that are stored in a common
-sub-group `particleName/recordName/`
-(see: *Scalar, Vector and Tensor Records*). Also, record components that are
-constant for all particles of a species (and snapshot) can be replaced with a
-short-hand notation (see: *Constant Record Components*).
-
-### Records for each `Particle Species`
+### Records for each `Particles/<subdirectory>`
 
   - `position/` + components such as `x`, `y`, `z`
-    - Type: each component in *(float)* or *(int)* or *(uint)*
-    - scope: *required*
+    - Type: Required. Each component in *(float)* or *(int)* or *(uint)*
     - Description: component-wise position of a particle, relative to
                    `positionOffset`
     - Example: use only `x` and `y` in 2D, use `x` in 1D
 
   - `positionOffset/` + components such as `x`, `y`, `z`
-    - Type: each component in *(float)* or *(int)* or *(uint)*
-    - scope: *required*
+    - Type: Required. Each component in *(float)* or *(int)* or *(uint)*
     - Description: an offset to be added to each element of `position`
-    - rationale: for precision reasons and visualization purposes, it is
+    - Rationale: for precision reasons and visualization purposes, it is
                  often more useful to define all positions of an snapshot
                  relative to an offset; extensions might use this record to
                  define relations to mesh records
-    - advice to implementors: to reduce read/write accesses and memory
+    - Advice to implementors: to reduce read/write accesses and memory
                               consumption, it is often useful to implement this
                               with `constant record components`
     - Example: reading example (with h5py) in Python:
@@ -457,66 +424,6 @@ x = position_x_relative + position_x_offset
                    identifying integer should not be reassigned to a new
                    particle.
 
-### Sub-Group for each `Particle Species`
-
-Within each particle species' group the sub-group `particlePatches` alongside
-its records, as mentioned above, is *recommended* for parallel
-post-processing. The idea is to logically order the 1D arrays of attributes into
-local patches of particles that can be read and processed in parallel.
-
-To allow efficient parallel post-processing, checkpointing and visualization
-tools to read records with a size of more than the typical size of a
-local-node's RAM, the records in this sub-group allow to sub-sort particle
-records that are close in the n-dimensional `position` to ensure an
-intermediate level of data locality. Patches of particles must be
-hyperrectangles regarding the `position` (including `particleOffset`s as
-described above) of the particles within. The union of all particle patches
-must correspond to the complete particle's records.
-
-For the creation of those particle patches, already existing information in
-memory layouts such as linked lists of particles or per-node domain
-decompositions can be reused. The most trivial (serial) implementation of a
-particle patch would be the description of a single patch spaning the whole
-spatial domain of particles.
-
-If the `particlePatches` sub-group exists, the following records within it
-are *required* and the entries in each record are stored in a per particle
-patch order:
-
-  - `numParticles`
-    - Type: *(uint64 / UNSIGNED8)*
-    - Description: number of particles in this patch
-    - Examples:
-      - serial, one patch: the global number of all particles
-      - parallel, e.g. MPI: the number of particles of a MPI rank;
-                            the sum of all entries in this record is the global
-                            number of particles
-
-  - `numParticlesOffset`
-    - Type: *(uint64 / UNSIGNED8)*
-    - Description: offset within the one-dimensional records of the particle
-                   species where the first particle in this patch is stored
-    - Examples:
-      - serial, one patch: `0`
-      - parallel, e.g. MPI: the number of particles of all MPI ranks' patches
-                            that were stored before this one
-
-  - `offset/` + components such as `x`, `y`, `z`
-    - Type: each component in *(float)* or *(int)* or *(uint)*
-    - Description: absolute position (`position` + `positionOffset` as defined
-                   above) where the particle patch begins:
-                   defines the (inclusive) lower bound with positions that are
-                   associated with the patch;
-                   the same requirements as for regular record components apply
-
-  - `extent/` + components such as `x`, `y`, `z`
-    - Type: each component in *(float)* or *(int)* or *(uint)*
-    - Description: extent of the particle patch; the `offset` + `extent` must
-                   be larger than the maximum absolute position of particles in
-                   the patch as the exact upper bound of position `offset` +
-                   `extent` is excluded from the patch;
-                   the same requirements as for regular record components apply
-
 
 Unit Systems and Dimensionality
 -------------------------------
@@ -541,8 +448,8 @@ Reminder: for scalar records the `record` itself is also the `component`.
     - Type: *(double / REAL8*)
     - Description: a conversation factor to multiply data with to be
                    represented in SI
-    - rationale: can also be used to scale a dimension-less `component`
-    - rationale: if the `component` is dimension-less and in the right scaling
+    -Rationale: can also be used to scale a dimension-less `component`
+    -Rationale: if the `component` is dimension-less and in the right scaling
                  or already in SI, e.g., an index counter, set this to `1.0`
     - Example: `2.99792e8`
 
@@ -554,13 +461,13 @@ Reminder: for scalar records the `record` itself is also the `component`.
                    unit in SI (length L, mass M, time T, electric current I,
                    thermodynamic temperature theta, amount of substance N,
                    luminous intensity J)
-    - rationale: this allows to implement automated record detection,
+    -Rationale: this allows to implement automated record detection,
                  identification and compatibility checks, independent of
                  specific names or string representations;
                  does *not* represent if the record is a 1, 2 or 3D array
-    - rationale: if the `record` is dimension-less, such as an index, set this
+    -Rationale: if the `record` is dimension-less, such as an index, set this
                  to `(0., 0., 0., 0., 0., 0., 0.)`
-    - advice to implementors: implement a lookup table for the most common
+    - Advice to implementors: implement a lookup table for the most common
                               quantities/units in your simulation, e.g.,
                               electric field strengths, mass, energy, etc.
                               in the respect of the power of the base units
@@ -624,7 +531,7 @@ Other required attributes that where previously stored on the *data set* need
 to be added to the new sub-group as well.
 
 Examples:
-  - the `mesh` record for a magnetic field `B` is constant for `B.x` and `B.y`:
+  - The `mesh` record for a magnetic field `B` is constant for `B.x` and `B.y`:
     - `<basePath><meshesPath>B/`: record group with standard attributes, e.g.,
                                   `unitDimension`
       - `x/`: sub-group with attributes `value=<C0>`, `shape=array(..., ...)`
@@ -632,11 +539,11 @@ Examples:
       - `y/`: sub-group with attributes `value=<C1>`, `shape=array(..., ...)`
               and standard attributes, e.g., `unitSI`
       - `z`: data set with standard attributes, e.g., `unitSI`
-  - the `mesh` record for a temperature field `T` is constant
+  - The `mesh` record for a temperature field `T` is constant
     - `<basePath><meshesPath>T/`: record group with attribute `value=<C0>`,
                                   `shape=array(...)` and standard attributes,
                                   e.g., `unitDimension` and `unitSI`
-  - the `particle` record `charge` for the particle species `electrons` is
+  - The `particle` record `charge` for the particle species `electrons` is
     constant
     - `<basePath><particlesPath>electrons/charge/`: record group with attribute
                                                     `value=-1.0`,
@@ -693,28 +600,28 @@ doubt.
 Reader implementations that officially want to add support for the openPMD
 standard must fulfill the following requirements:
 
-- version checking:
+- Version checking:
   - Description: in case the reader only supports a specific version of the
                  standard, the reader must abort on missing implementations
                  of major version changes;
                  see section "The versions of this standard"
 
-- warnings and further constrains:
-  - if the provided validator/checker scripts throw warnings (and the
+- Warnings and further constrains:
+  - If the provided validator/checker scripts throw warnings (and the
     file does not violate the standard due to missing coverage of a certain
     critera in the scripts) the reader must be able to read the file
-  - rationale: if you are creating a script specifically for a certain
+  -Rationale: if you are creating a script specifically for a certain
                processing workflow and do have stronger constrains, e.g., about
                present records or extensions, you must explicitly state this in
                your reader to be allowed to reject a file even if it fulfills
                the standard, else the reader must process the file correctly
 
-- errors:
-  - if the provided validator/checker scripts throw errors (and/or additional
+- Errors:
+  - If the provided validator/checker scripts throw errors (and/or additional
     violations of the standard are present in the file due to missing coverage
     of a certain criteria in the scripts), the reader should not accept the
     file
-  - rationale: you are free to "try to parse" a file that is not valid openPMD
+  -Rationale: you are free to "try to parse" a file that is not valid openPMD
                but it is generally considered bad practice, leads to security
                problems, uncertainties in interpretation, blowed up code, etc.;
                we strongly recommend to reject invalid files that claim to

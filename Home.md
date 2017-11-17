@@ -1,3 +1,9 @@
 * [Initial Thoughts](Initial-Thoughts)
-* [New openPMD Base Standard](openPMD-Standard-V2)
-* [openPMD extension for curvilinear coordinates](openPMD-Extension-Curvilinear)
+
+* [New openPMD Base Standard V2](openPMD-Standard-V2)
+   Status: I'm making a first pass at revising the standard as a basis
+   for discussions. I'm about 70% done.  -- David Sagan
+   
+*   [openPMD extension for lattice coordinates](openPMD-Extension-Curvilinear)
+
+   
