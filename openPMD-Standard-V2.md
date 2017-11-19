@@ -1,5 +1,5 @@
 The openPMD Standard Version: 2.0.0
-====================
+===================================
 
 Date: MMM? DD?, YYYY?
 
@@ -47,32 +47,53 @@ Definitions
   (simulation cycle), or can be the particles and fields for a specific bunch, etc. Essentially, the
   data is divided into a number of snapshots. Each snapshot is assigned an index number.
 
-  - `group`: A `group` is a *grouping* structure containing
+  - `group`: A `group` is a container structure containing
   a set of zero or more `attributes`, a set of zero or more `groups` (which can be called
-  `sub-groups`), and a set of zero or more `records`. Note: In HDF5, these are also
+  `sub-groups`), and a set of zero or more `datasets`. Note: In HDF5, these are also
   called `groups`.
+
+  - `dataset`: A `dataset` is a structure that contains a set of zero or more `attributes` and a
+  data aray (which may be multidimensional).  Note: In HDF5, these are also
+  called `datasets`.
+
+  - `record`: A `record` is a `group` (without any sub-groups) or a `dataset` that contains data on a physical quantity like particle
+  charge or electric field. There are two types of `records`: 
+    - `scalar records` hold scalar quantity
+  values (like particle charge). If all the particles have the same charge, the value of the charge
+  is stored as an attribute of the `record` and there is no associated data array. That is, the
+  `record` is a `group`. If the particles have differing charges, the values are stored in an array
+  of the `scalar record`. In this case the `scalar record` is a `dataset`.
+    - `array records` hold a set of `datasets`. In this case the `record` is a `group`. 
+      - Example: A `record` named `E` for holding electric field values may have three datasets holding
+  the components of the field named `E/x`, `E/y`, and `E/z`.
 
   - `attribute`: An `attribute` is a variable associated with a `group` along with a
   value. Example: `snapshotPath` is a string variable associated with the root `/` group.
-
-  - `record` and `data set`: A `record` or `data set` is a structure containing a set of zero or
-  more `attributes` and zero or one arrays of data. The arrays can be multidimensional. `Records`
-  with no data array can be called `scalar records` and `records` with a data array can be called an
-  `array record`. Note: In HDF5 these are called `data sets`.
-    - Examples:
-      - `/data/123/meshes/field/temperature`
-      - `/data/123/particles/electrons/charge`
 
   - `snapshot level`: In the group hierarchy defined by this standard, the `snapshot level` is
   the level where the root group for a given snapshot
   is. For example, consider snapshot number 123 whose data is stored in `/data/123/`. Attributes and sub-groups
   stored in the group `/data/123/` are considered to be at `snapshot level`.
 
-  - ` particle/mesh record level`: In the group hierarchy defined by this standard, the
+  - `particle/mesh record level`: In the group hierarchy defined by this standard, the
   `particle/mesh record level` is the
   level where particle and mesh data **records** are kept. For example, consider snapshot number 123 whose data is 
   stored in `/data/123/`. `Particle/mesh record level` is then considered to be anything sored in 
   `/data/123/particles/`, `/data/123/meshes/`, or any sub-groups thereof.
+
+  - **Lattice**: A **lattice** is the arrangement of elements in a particle accelerator machine. The
+  word **lattice** can also be applied to other machines as well.
+
+  - **Global** coordinate system: The **global** coordinate system is a coordinate system that is
+  independent of the the **lattice**.
+
+  - **Lattice** coordinate coordinate system: The curvilinear coordinate system whose "longitudinal"
+  coordinate (typically called **s**) typically runs through the nominal centers of the elements in the machine. 
+
+Conventions
+-----------
+
+  - Left-handed coordinate systems are forbiden.
 
 
 Naming Conventions
@@ -86,8 +107,10 @@ Naming Conventions
 
   - Standard coordinate suffixes:
     - For *Cartesian* coordinates:  `x`, `y`, `z`.
+    - Use `x` and `y` for Cartesian 2D, and use `x` for Cartesian 1D
     - For *Cylindrical* coordinates: `r`, `theta`, `z`
     - For *Spherical* coordinates: `r`,`theta`, `phi`.
+
   - Examples:
     - `/data/123/meshes/F/`
       - `r`
@@ -97,7 +120,6 @@ Naming Conventions
       - `x`
       - `y`
       - `z`
-
 
 
 Data File Hierarchy
@@ -134,7 +156,7 @@ A data file may contain content that is not part of this standard. For example, 
             that is not part of this standard is not illegal under this standard.
 
 
-Root Group Attributes
+Root Group (path `/`) Attributes
 -------------------------
 
 Each file's *root* group (path `/`) has the following:
@@ -152,7 +174,7 @@ Each file's *root* group (path `/`) has the following:
                    (see: *Domain-Specific Extensions*);
     - Examples:
       - `ED-PIC`: Use the ED-PIC extension (see below).
-      - ` `: If not present or blank means no extension are used.
+      - ` `: If not present or blank means no extensions are used.
 
  - `snapshotPath`
     - Type: Required *(string)*
@@ -165,12 +187,12 @@ Each file's *root* group (path `/`) has the following:
 
 
  - `coordinateSystem`
-    - Type Required *(string)*
+    - Type Optional *(string)*
     - Description: Are particle coordinates in the "global" coordinate system are in the curvilinear
     coordinates of the lattice?
     - Allowed values:
-      - `global` (Global coordinate system)
-      - `lattice` (curvilinear coordinates of the lattice)
+      - `global` Global coordinate system. (Default.)
+      - `lattice` Curvilinear coordinates of the lattice.
 
   - `author`
     - Type: Recommended *(string)*
@@ -191,17 +213,6 @@ Each file's *root* group (path `/`) has the following:
     - Type: Recommended *(string)*
     - Description: Date of creation in format "YYYY-MM-DD HH:mm:ss tz"
     - Example: `2015-12-02 17:48:42 +0100`
-
-
-
-Snapshot Storage
------------------
-
-Snapshot index numbers can be encoded in either the file name of each master-file or in groups of the same file. 
-
-The chosen style shall not vary within a related set of snapshots.
-
-Each file's *root* group (path `/`) can define the attributes:
 
   - `dataFileNames`
     - Type: Optional *(string)*
@@ -242,20 +253,20 @@ Attributes for the `snapshotPath`
 
 Each `snapshotPath` group can have the following attributes:
 
- - `time`
+ - `timeOrigin`
    - Type: Optional *(float)*
    - Description: The time corresponding to this snapshot. Because at
                   one given snapshot, different quantities may be defined
                   at different times (e.g. in a staggered code), this time is
                   defined as a global reference time for this snapshot. This
                   ambiguity is then resolved at the *particle/mesh record* level
-                  where each quantity has an attribute `timeOffset` which
-                  corresponds to its offset with respect the reference `time`.
-                  `time` can also be stored at the *particle/mesh record* level in which case it may
-   not be specified at the `baseP
-   - Example: In a staggered PIC code, the `time` attribute can be the time at
+                  where each quantity has an attribute `time` which
+                  corresponds to its offset with respect the reference `timeOrigin`.
+                  `timeOrigin` can also be stored at the *particle/mesh record* level in which case it may
+   not be specified at the `snapshotPath` level.
+   - Example: In a staggered PIC code, the `timeOrigin` attribute can be the time at
               which the electric field is defined, and the magnetic field would
-              then have a non-zero `timeOffset`.
+              then have a non-zero `time`.
 
  - `dt`
    - Type: Optional *(float)*
@@ -270,34 +281,26 @@ Each `snapshotPath` group can have the following attributes:
     - Example: `1.0e-16`
 
 
- - `s`
-   - Type: Optional *(float)*
-   - Description: For specifying the longitudinal **s** position when using  `coordinateSystem` set
-   to `lattice`. Variations from this position can be specified on a particle-by-particle basis
-   using the `z` attribute at the *record* level (see below). `s` is a **hierarchy** attribute.
-
- - `sUnitSI`
-    - Type: Must be present if and only if `s` is present *(float)*
-    - Description: a conversation factor to convert `s` to `meters`
-    - Example: `1.0e3`
-
-
-Mesh Based Records
+Mesh Root Records
 ------------------
 
-Mesh based records such as discretized fields shall be represented as
-homogenous records, usually in a N-dimensional matrix.
+A **mesh root** record is a sub-group of `meshes/<sub-group>/`. Possible **mesh root** records are:
 
-### Required Attributes for each **mesh record**
+  - `E`: Electric field record.
+  - `B`: Magnetic field record.
+  - `J`: Electric current record.
+  - `rho`: Charge density record.
+  - `A_mag`: Magnetic vector potential record.
+  - `phi_E`: Electric scalar potential record.
 
-The following attributes must be stored additionally with the `meshName` record
-(which is a data set attribute for `scalar` or a group attribute for `vector`
-meshes):
+  - Example: `meshes/bunch1/B`
+
+
+### Required Attributes for each **mesh root** group
 
   - `geometry`
     - Type: Required *(string)*
-    - Description: geometry of the mesh of the mesh record, right-handed
-                   coordinate systems are imposed.
+    - Description: geometry of the mesh of the mesh.
     - Allowed values:
       - `cartesian`: Standard Cartesian mesh.
       - `cylindrical`: Cylindrical mesh.
@@ -386,49 +389,44 @@ The following attributes must be stored with each `scalar record` and each
                    the same dimensionality N as in `gridSpacing` and
                    `gridGlobalOffset`
 
+Particle Root Records
+---------------------
 
-Particle Records
-----------------
-
-### Records for each `Particles/<subgroup>`
+A **particle root** records is a sub-group of `particles/<sub-group>/`. Possible **mesh root** records are:
 
   - `position/` + components such as `x`, `y`, `z`
     - Type: Required. Each component is a *(float)*
-    - Description: component-wise position of a particle, relative to
-                   `positionOffset`
-    - Example: use only `x` and `y` in 2D, use `x` in 1D
+    - Description: The position of the particles relative to the
+                   `positionOrigin` attribute.
+    - `positionOrigin` attribute: The optional `positionOrigin attribute specifies the Cartesian (x, y, z) origin from which the
+    position is measured with respect to. Notice that `positionOrigin` is always in Cartesian
+    coordinates independent of the the coordinants used for `position`.
+  
 
-  - `positionOffset/` + components such as `x`, `y`, `z`
-    - Type: Required. Each component in *(float)*
-    - Description: an offset to be added to each element of `position`
-    - Rationale: for precision reasons and visualization purposes, it is
-                 often more useful to define all positions of an snapshot
-                 relative to an offset; extensions might use this record to
-                 define relations to mesh records
-    - Advice to implementors: to reduce read/write accesses and memory
-                              consumption, it is often useful to implement this
-                              with `constant record components`
-    - Example: reading example (with h5py) in Python:
-```python
-def is_const_record(record_name, component_name) :
-    return ("value" in record_name["component_name"].attrs.keys())
+  - `charge`
+    - Type: Required *(float)*
+    - Description: The charge of the particles.
 
-def get_component(record_name, component_name) :
-    if is_const_record(record_name, component_name) :
-        return record_name["component_name"].attrs["value"]
-    else :
-        record_name["component_name"][:]
+  - `mass`
+    - Type: Required *(float)*
+    - Description: The mass of the particles.
 
-f = h5py.File('example.h5')
-species = f["<path_to_species_group>"]
+  - `momentum/` + components such as `x`, `y`, `z`
+    - Type: Required. Each component is a *(float)*
+    - Description: The mass of the particles relative to the `momentumOrigin`.
+    - `momentumOrigin` attribute: The optional `momentumOrigin attribute specifies the Cartesian (x, y, z) origin from which the
+    momentum is measured with respect to. Notice that `momentumOrigin` is always in Cartesian
+    coordinates independent of the the coordinants used for `position`.
 
-position_x_relative = get_component(species["position"], "x") \
-                    * species["position"].attrs["unitSI"]
-position_x_offset = get_component(species["positionOffset"], "x") \
-                  * species["positionOffset"].attrs["unitSI"]
+  - `weighting`
+    - Type: Optional *(float)*
+    - Description: The "macro" weight assigned to the particles.
 
-x = position_x_relative + position_x_offset
-```
+  - `time`
+    - Type: Optional *(float)*
+    - Description: The time of the particles relative to the `timeOrigin` attribute.
+    - `timeOrigin` attribute: The optional `timeOrigin` attribute specifies the origin from with the
+    time is measured with respect to.
 
   - `id`
     - Type: Optional *(int)*
@@ -441,7 +439,6 @@ x = position_x_relative + position_x_offset
                    identifying integer should not be reassigned to a new
                    particle.
 
-
 Unit Systems and Dimensionality
 -------------------------------
 
@@ -449,31 +446,29 @@ While this standard does not impose any unit system on the data that is stored
 itself, it still requires a common interface to convert one unit system to
 another.
 
-To allow scaling data without reformatting it during the write process we
-provide a unit conversation factor, often called `unitSI` in the document,
-to transform it to a corresponding quantity in the International System of
+To allow data to be written in the "natural" units that a program uses for computation, the standard 
+provides a conversation factor called `SI_ConversionFactor`
+to transform the value into the corresponding quantity in the International System of
 Units (SI).
 
 For each `mesh` or `particle` `record` and their `components` the following
 attributes must be added:
 
-### Required for each `Record Component`
+### Possible Attributes for each `Record Component`
 
-Reminder: for scalar records the `record` itself is also the `component`.
+Reminder: For scalar records the `record` itself is also the `component`.
 
-  - `unitSI`
-    - Type: *(float*)
+  - `SI_ConversionFactor`
+    - Type: Optional *(float*)
     - Description: a conversation factor to multiply data with to be
-                   represented in SI
-    -Rationale: can also be used to scale a dimension-less `component`
-    -Rationale: if the `component` is dimension-less and in the right scaling
-                 or already in SI, e.g., an index counter, set this to `1.0`
+                   represented in SI. The default value is 1.
+    - Rationale: can also be used to scale a dimension-less `component`.
     - Example: `2.99792e8`
 
-### Required for each `Record`
+### Attributes for each `Record`
 
   - `unitDimension`
-    - Type: array of 7 *(float)*
+    - Type: Required array of 7 *(float)*
     - Description: powers of the 7 base measures characterizing the record's
                    unit in SI (length L, mass M, time T, electric current I,
                    thermodynamic temperature theta, amount of substance N,
@@ -482,7 +477,7 @@ Reminder: for scalar records the `record` itself is also the `component`.
                  identification and compatibility checks, independent of
                  specific names or string representations.
     -Rationale: if the `record` is dimension-less, such as an index, set this
-                 to `(0., 0., 0., 0., 0., 0., 0.)`
+                 to `(0, 0, 0, 0, 0, 0, 0)`
     - Advice to implementors: implement a lookup table for the most common
                               quantities/units in your simulation, e.g.,
                               electric field strengths, mass, energy, etc.
@@ -490,38 +485,31 @@ Reminder: for scalar records the `record` itself is also the `component`.
                               given here
     - Examples:
       - "m / s" is of dimension `L=1` and `T=-1`,
-        store array `(1., 0., -1., 0., 0., 0., 0.)`
-      - "N = kg * m / s^2", store array `(1., 1., -2., 0., 0., 0., 0.)`
+        store array `(1, 0, -1, 0, 0, 0, 0)`
+      - "N = kg * m / s^2", store array `(1, 1, -2, 0, 0, 0, 0)`
       - magnetic field: "T = kg / (A * s^2)", store array
-                        `(0., 1., -2., -1., 0., 0., 0.)`
+                        `(0, 1, -2, -1, 0, 0, 0)`
       - electric field: "V/m = kg * m / (A * s^3)", store array
-                        `(1., 1., -3., -1., 0., 0., 0.)`
+                        `(1, 1, -3, -1, 0, 0, 0)`
 
-  - `timeOffset`
-    - Type: *(float)*
+  - `unitsOfMeasurement`
+    - Type: Optional *(string)*
+    - Description: String representing the units of measurement that can be used when displaying the
+    data. This is not used for any computations but is useful for humans
+    looking at a data file and can be used by a program displaying the contents of a data file.
+    - Examples: 'eV/m', 'mm/hour'
+
+  - `time`
+    - Type: Optional *(float)*
     - Description: the offset between the time at which this record is
-                   defined and the `time` attribute of the `snapshotPath` level.
-                   This should be written in the same unit system as `time`
+                   defined and the `timeOrigin` attribute of the `snapshotPath` level.
+                   This should be written in the same unit system as `timeOrigin`
                    (see `snapshotPath`; i.e., it should be multiplied by
                    `timeUnitSI` to get the actual time in seconds.)
-    - Example: In a staggered PIC code, if `time` is chosen to correspond to
+    - Example: In a staggered PIC code, if `timeOrigin` is chosen to correspond to
                the time at which the electric field is defined, and if `dt`
-               is e.g. 1.e-5, `timeOffset` would be 0.5e-5 for the magnetic
+               is e.g. 1.e-5, `time` would be 0.5e-5 for the magnetic
                field and 0. for the electric field.
-
-### Advice to Implementors
-
-For the special case of simulations, there can be the situation that a certain
-process scales independently of a given fixed reference quantity that
-can be expressed in SI, e.g., the growth rate of a plasma instability can
-scale over various orders of magnitudes solely with the plasma frequency
-and the basic constants such as mass/charge of the simulated particles.
-
-In such a case, picking a *reference density* to determine the `unitSI`
-factors is required to provide a fallback for compatibility.
-
-For human readable output, it is *recommended* to add the actual string
-of the unit in the corresponding `comment` attribute.
 
 
 Constant Record Components
@@ -551,21 +539,21 @@ Examples:
     - `<snapshotPath>/<meshesPath>/B/`: record group with standard attributes, e.g.,
                                   `unitDimension`
       - `x/`: sub-group with attributes `value=<C0>`, `shape=array(..., ...)`
-              and standard attributes, e.g., `unitSI`
+              and standard attributes, e.g., `SI_ConversionFactor`
       - `y/`: sub-group with attributes `value=<C1>`, `shape=array(..., ...)`
-              and standard attributes, e.g., `unitSI`
-      - `z`: data set with standard attributes, e.g., `unitSI`
+              and standard attributes, e.g., `SI_ConversionFactor`
+      - `z`: data set with standard attributes, e.g., `SI_ConversionFactor`
   - The `mesh` record for a temperature field `T` is constant
     - `<snapshotPath>/<meshesPath>/T/`: record group with attribute `value=<C0>`,
                                   `shape=array(...)` and standard attributes,
-                                  e.g., `unitDimension` and `unitSI`
+                                  e.g., `unitDimension` and `SI_ConversionFactor`
   - The `particle` record `charge` for the particle species `electrons` is
     constant
     - `<snapshotPath>/<particlesPath>/electrons/charge/`: record group with attribute
                                                     `value=-1.0`,
                                                     `shape=array(...)` and
                                                     standard attributes, e.g.,
-                                                    `unitSI=1.60217657e-19` and
+                                                    `SI_ConversionFactor=1.60217657e-19` and
                                                     `unitDimension=array(...)`
 
 
@@ -597,7 +585,7 @@ Species Specification
   - gluon
   - higgs-boson
   - graviton
-  - [Someone needs to go through an add names...]
+  - [This list is obviously not complete. Please feel free to add names...]
 
  - Atoms and molecules: Use standard chemical notation. Eg: "H20". Isotopes are denoted by a pound symbol "#" followed by the isotopic number followed by the chemical symbol. Eg: "#3He" for Helium-3.
 
