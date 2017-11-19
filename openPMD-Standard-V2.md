@@ -41,6 +41,8 @@ Definitions
 
   - `int`: Integer number.
 
+  - `bool`: Boolian True / False.
+
   - `string`: ASCII string.
 
   - `Snapshot`: A snapshot can be the particles and fields at a specific time or specific iteration
@@ -87,7 +89,7 @@ Definitions
   - **Global** coordinate system: The **global** coordinate system is a coordinate system that is
   independent of the the **lattice**.
 
-  - **Lattice** coordinate coordinate system: The curvilinear coordinate system whose "longitudinal"
+  - **Lattice** coordinate system: The curvilinear coordinate system whose "longitudinal"
   coordinate (typically called **s**) typically runs through the nominal centers of the elements in the machine. 
 
 Conventions
@@ -331,21 +333,6 @@ A **mesh root** record is a sub-group of `meshes/<sub-group>/`. Possible **mesh 
                         the *imaginary* part)
                        ![definition of imaginary part](img/cylindrical.png)
 
-  - `axisLabels`
-    - Type: 1-dimensional array containing N *(string)*
-            elements, where N is the number of dimensions in the simulation
-    - Description: ordering of the labels for the `geometry` of the mesh
-    - Advice to implementors: in the ordering of variation for the indexes for
-                              matrices as defined by the index-operator
-                              (`[...][...]`) of the writing code
-    - Advice to implementors: query the record's `dataOrder` to get the
-                              information if you need to invert the access to
-                              `axisLabels` (and other attributes that use the
-                              same definition)
-    - Examples:
-      - 3D `cartesian`: `("x", "y", "z")` or `("z", "y", "x")`
-      - 2D `cartesian`: `("x", "y")` or `("y", "x")`
-      - `thetaMode`: `("r", "z")` or `("z", "r")`
 
   - `gridSpacing`
     - Type: 1-dimensional array containing N *(float)*
@@ -401,7 +388,7 @@ A **particle root** records is a sub-group of `particles/<sub-group>/`. Possible
     - `positionOrigin` attribute: The optional `positionOrigin attribute specifies the Cartesian (x, y, z) origin from which the
     position is measured with respect to. Notice that `positionOrigin` is always in Cartesian
     coordinates independent of the the coordinants used for `position`.
-  
+
 
   - `charge`
     - Type: Required *(float)*
@@ -438,6 +425,27 @@ A **particle root** records is a sub-group of `particles/<sub-group>/`. Possible
                    Also, when a particle exits the simulation box, its
                    identifying integer should not be reassigned to a new
                    particle.
+
+  - `Alive`
+    - Type: Optional *(bool)*
+    - Description: Describes if the particle is "alive" or has at some time been stopped. For
+    example, by hitting a chamber wall.
+
+  - `spin/` + components such as `x`, `y`, `z`
+    - Type: Optional *(float)*
+    - Description: The particles spin.
+
+  - `polarization/` + components such as `x`, `y`
+    - Type: Optional *(complex)*
+    - Description: The polarization associated with photons.
+
+  - `creationTime`
+    - Type: Optional *(real)*
+    - Description: The time since the particle was created.
+
+  - `speed`
+    - Type: Optional *(real)*
+    - Description: The particle speed.
 
 Unit Systems and Dimensionality
 -------------------------------
@@ -600,13 +608,14 @@ The base standard defined in this document is sufficient for describing
 
 For specific programs additional meta information may be useful or necessary.
 For this the openPMD standard is organized in the *base standard* and
-*domain-specific extensions* (with a unique ID). In the current version of
-the standard, using multiple extensions at the same time is discouraged.
+*domain-specific extensions* (with a unique ID).
 
 Up to now, the following domain-specific naming conventions for have been
 defined:
 
-- **ED-PIC**: electro-dynamic/static particle-in-cell codes,
+- **ED-PIC**: Electro-dynamic/static particle-in-cell codes,
   see [EXT_ED-PIC.md](EXT_ED-PIC.md).
+
+- **Accelerator**: Lattice based description of particles and fields.
 
 Extensions can proposed for [future versions](CONTRIBUTING.md) of this document.
