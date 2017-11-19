@@ -12,14 +12,6 @@ interpreted as described in [RFC 2119](http://tools.ietf.org/html/rfc2119).
 
 All `keywords` in this standard are case-sensitive.
 
-The name *(float)*, without a closer specification, is used if the implementor
-can choose which kind of floating point precision shall be used.
-The naming *(uint)* and *(int)* without a closer specification is used if the
-implementor can choose which kind of (un)signed integer type shall be used.
-The naming for the type *(string)* refers to plain ASCII encoded
-character arrays since they are the only ones that are likely to propagate
-through all file-format APIs and third-party programs that use them.
-
 Sometimes brackets `<Name>` are used for keywords while the `<>` only indicate
 the keyword is required (but the `<>` itself shall not be written).
 Accordingly, optional keywords and options are indicated via square brackets
@@ -45,17 +37,23 @@ for changes in keywords).
 Definitions
 -----------
 
+  - `float`: Floating point number.
+
+  - `int`: Integer number.
+
+  - `string`: ASCII string.
+
   - `Snapshot`: A snapshot can be the particles and fields at a specific time or specific iteration
   (simulation cycle), or can be the particles and fields for a specific bunch, etc. Essentially, the
   data is divided into a number of snapshots. Each snapshot is assigned an index number.
 
-  - `directory` or `group`: A `directory` or `group` (the names mean the same thing) is a *grouping* structure containing
-  a set of zero or more `attributes`, a set of zero or more `directories` (which can be called
-  `sub-directories` or `sub-groups`), and a set of zero or more `records`. Note: In HDF5, these are
+  - `group`: A `group` is a *grouping* structure containing
+  a set of zero or more `attributes`, a set of zero or more `groups` (which can be called
+  `sub-groups`), and a set of zero or more `records`. Note: In HDF5, these are also
   called `groups`.
 
-  - `attribute`: An `attribute` is a variable associated with a `directory` along with a
-  value. Example: `snapshotPath` is a string variable associated with the root `/` directory.
+  - `attribute`: An `attribute` is a variable associated with a `group` along with a
+  value. Example: `snapshotPath` is a string variable associated with the root `/` group.
 
   - `record` and `data set`: A `record` or `data set` is a structure containing a set of zero or
   more `attributes` and zero or one arrays of data. The arrays can be multidimensional. `Records`
@@ -65,22 +63,22 @@ Definitions
       - `/data/123/meshes/field/temperature`
       - `/data/123/particles/electrons/charge`
 
-  - `snapshot level`: In the directory hierarchy defined by this standard, the `snapshot level` is
-  the level where the root directory for a given snapshot
-  is. For example, consider snapshot number 123 whose data is stored in `/data/123/`. Attributes and sub-directories
-  stored in the directory `/data/123/` are considered to be at `snapshot level`.
+  - `snapshot level`: In the group hierarchy defined by this standard, the `snapshot level` is
+  the level where the root group for a given snapshot
+  is. For example, consider snapshot number 123 whose data is stored in `/data/123/`. Attributes and sub-groups
+  stored in the group `/data/123/` are considered to be at `snapshot level`.
 
-  - ` particle/mesh record level`: In the directory hierarchy defined by this standard, the
+  - ` particle/mesh record level`: In the group hierarchy defined by this standard, the
   `particle/mesh record level` is the
   level where particle and mesh data **records** are kept. For example, consider snapshot number 123 whose data is 
   stored in `/data/123/`. `Particle/mesh record level` is then considered to be anything sored in 
-  `/data/123/particles/`, `/data/123/meshes/`, or any sub-directories thereof.
+  `/data/123/particles/`, `/data/123/meshes/`, or any sub-groups thereof.
 
 
 Naming Conventions
 ------------------
 
-  - All names of **directories**, **records** and ** attributes** are only allowed to
+  - All names of **groups**, **records** and ** attributes** are only allowed to
                    contain the characters `a-Z`, the numbers `0-9` and the
                    underscore `_`.
     - Rationale: this avoids incompatibilities between file formats and
@@ -105,10 +103,10 @@ Naming Conventions
 Data File Hierarchy
 -------------------
 
-  - The set of `directories` defined by this standard form a tree structure. The specification of
-  where a directory is in this tree structure follows standard Unix syntax with `/` denoting the
-  Root directory and with `/` also being used as the separator between directories. The only
-  differnece between a Unix directory and a directory in this standard is that here directories have
+  - The set of `groups` defined by this standard form a tree structure. The specification of
+  where a group is in this tree structure follows standard Unix syntax with `/` denoting the
+  Root group and with `/` also being used as the separator between groups. The only
+  differnece between a Unix directory and a group in this standard is that here groups have
   associated attributes.
 
 **Paths** to **groups** end on `/`, e.g., `/mySubGroup/` and **data sets** end
@@ -136,10 +134,10 @@ A data file may contain content that is not part of this standard. For example, 
             that is not part of this standard is not illegal under this standard.
 
 
-Root Directory Attributes
+Root Group Attributes
 -------------------------
 
-Each file's *root* directory (path `/`) has the following:
+Each file's *root* group (path `/`) has the following:
 
   - `openPMD`
     - Type: Required *(string)*
@@ -160,7 +158,7 @@ Each file's *root* directory (path `/`) has the following:
     - Type: Required *(string)*
     - Description: The common prefix for all data sets and sub-groups of a specific snapshot.
                    The string must contain zero or one instances of the string `%T` in it.
-                   The actual paths to the snapshot base directories are constructed by replacing any occurrence
+                   The actual paths to the snapshot base groups are constructed by replacing any occurrence
                    of `%T` with the integer value of the snapshot. E.g.,
                    `/data/Bunch%T/` for snapshot 10 becomes `/data/Bunch10/` (or perhaps `/data/Bunch0010/`, etc.).
     - Example: `/data/%T/`
@@ -203,7 +201,7 @@ Snapshot index numbers can be encoded in either the file name of each master-fil
 
 The chosen style shall not vary within a related set of snapshots.
 
-Each file's *root* directory (path `/`) can define the attributes:
+Each file's *root* group (path `/`) can define the attributes:
 
   - `dataFileNames`
     - Type: Optional *(string)*
@@ -215,7 +213,7 @@ Each file's *root* directory (path `/`) can define the attributes:
     - The `dataFileNames` string, if not, blank, must contain the sub-string `%T`. Like
     `snapshortPath`, file names are constructed by replacing `%T` with the snapshot number. The
     string should not specify any paths. That is, there should be no `/` in the string and all data
-    files will be in the same directory.
+    files will be in the same group.
     - Examples:
         - `Run34_%T.h5`: From this, data files can have names like: `Run34_0002.h5`
 
@@ -223,26 +221,26 @@ Each file's *root* directory (path `/`) can define the attributes:
 meshes data is stored in the path `<snapshotPath>/meshes`. For example,
 if the `snapshotPath` is `/data/%T`, then
 the full meshes path for snapshot number 123 is `/data/123/meshes/` and
-the full particles path is `/data/123/particles/`. These directories
-are optional and if the `particles/` directory is not present there is no particle data and
+the full particles path is `/data/123/particles/`. These groups
+are optional and if the `particles/` group is not present there is no particle data and
 if the `meshes` one or the other is not present, this indicates that there is no
 particle data or no mesh data.
 
-  - The `particles/` and `meshes/` directories (if they exist) will
-    contain one or more subdirectories that represent groups of
-    particles or groups of meshes. The naming of the subdirectories is
+  - The `particles/` and `meshes/` groups (if they exist) will
+    contain one or more subgroups that represent groups of
+    particles or groups of meshes. The naming of the subgroups is
     arbitrary. For example, if there are multiple
     bunches, particle and mesh data may be  grouped bunch-by-bunch so
-    that the the full subdirectory paths could look like
+    that the the full subgroup paths could look like
     `/data/123/particles/bunch1/`, etc. The grouping using
-    subdirectories is manditory even if there is only one group. In
+    subgroups is manditory even if there is only one group. In
     this case, the names may look like:
     `/data/123/particles/electrons/' or `/data/123/meshes/field/`.
 
 Attributes for the `snapshotPath`
 --------------------------------------
 
-Each `snapshotPath` directory can have the following attributes:
+Each `snapshotPath` group can have the following attributes:
 
  - `time`
    - Type: Optional *(float)*
@@ -358,7 +356,7 @@ meshes):
                               the axes in `axisLabels`
 
   - `gridGlobalOffset`
-    - Type: 1-dimensional array containing N *(double / REAL8)*
+    - Type: 1-dimensional array containing N *(float)*
             elements, where N is the number of dimensions in the simulation
     - Description: start of the current domain of the simulation (position of
                    the beginning of the first cell) in simulation units
@@ -368,7 +366,7 @@ meshes):
     - Example: `(0.0, 100.0, 0.0)` or `(0.5, 0.5, 0.5)`
 
   - `gridUnitSI`
-    - Type: *(double / REAL8)*
+    - Type: *(float)*
     - Description: unit-conversion factor to multiply each value in
                    `gridSpacing` and `gridGlobalOffset`, in order to convert
                    from simulation units to SI units
@@ -392,7 +390,7 @@ The following attributes must be stored with each `scalar record` and each
 Particle Records
 ----------------
 
-### Records for each `Particles/<subdirectory>`
+### Records for each `Particles/<subgroup>`
 
   - `position/` + components such as `x`, `y`, `z`
     - Type: Required. Each component is a *(float)*
@@ -433,7 +431,7 @@ x = position_x_relative + position_x_offset
 ```
 
   - `id`
-    - Type: Optional *(uint64 / UNSIGNED8)*
+    - Type: Optional *(int)*
     - Description: a globally-unique identifying integer for each particle,
                    that can be used to, e.g., track particles. This
                    identifying integer should be truly unique within the
@@ -464,7 +462,7 @@ attributes must be added:
 Reminder: for scalar records the `record` itself is also the `component`.
 
   - `unitSI`
-    - Type: *(double / REAL8*)
+    - Type: *(float*)
     - Description: a conversation factor to multiply data with to be
                    represented in SI
     -Rationale: can also be used to scale a dimension-less `component`
@@ -475,7 +473,7 @@ Reminder: for scalar records the `record` itself is also the `component`.
 ### Required for each `Record`
 
   - `unitDimension`
-    - Type: array of 7 *(double / REAL8)*
+    - Type: array of 7 *(float)*
     - Description: powers of the 7 base measures characterizing the record's
                    unit in SI (length L, mass M, time T, electric current I,
                    thermodynamic temperature theta, amount of substance N,
@@ -540,7 +538,7 @@ The record's *data set* `<componentName>` must be replaced with an empty
 *sub-group* `<componentName>/` that hosts the group-attributes `value` and
 `shape`.
 
-`shape` is a 1-dimensional array of `N` *(uint64)* elements, where `N` is the
+`shape` is a 1-dimensional array of `N` *(int)* elements, where `N` is the
 number of dimensions of the record. It contains the number of elements of each
 dimension that are replaced with a constant value. For `mesh` based records,
 the order of the `N` values must be identical to the axes in `axisLabels`.
