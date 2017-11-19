@@ -1,7 +1,7 @@
-The openPMD Standard
+The openPMD Standard Version: 2.0.0
 ====================
 
-VERSION: **2.0.0** (MMM? DD?, YYYY?)
+Date: MMM? DD?, YYYY?
 
 Conventions Throughout these Documents
 --------------------------------------
@@ -16,7 +16,7 @@ The name *(float)*, without a closer specification, is used if the implementor
 can choose which kind of floating point precision shall be used.
 The naming *(uint)* and *(int)* without a closer specification is used if the
 implementor can choose which kind of (un)signed integer type shall be used.
-The naming for the type *(string)* refers to fixed-length, plain ASCII encoded
+The naming for the type *(string)* refers to plain ASCII encoded
 character arrays since they are the only ones that are likely to propagate
 through all file-format APIs and third-party programs that use them.
 
@@ -45,20 +45,101 @@ for changes in keywords).
 Definitions
 -----------
 
-  - `Snapshot`: A snapshot can be the particles and fields at a specific time or specific iteration (simulation cycle), or can be the particles and fields for a specific bunch, etc. Essentially, the data is divided into a number of snapshots. Each snapshot is assigned an index number.
+  - `Snapshot`: A snapshot can be the particles and fields at a specific time or specific iteration
+  (simulation cycle), or can be the particles and fields for a specific bunch, etc. Essentially, the
+  data is divided into a number of snapshots. Each snapshot is assigned an index number.
 
-Hierarchy of the Data File
---------------------------
+  - `directory` or `group`: A `directory` or `group` (the names mean the same thing) is a *grouping* structure containing
+  a set of zero or more `attributes`, a set of zero or more `directories` (which can be called
+  `sub-directories` or `sub-groups`), and a set of zero or more `records`. Note: In HDF5, these are
+  called `groups`.
 
-The following placeholders and reserved characters are defined:
+  - `attribute`: An `attribute` is a variable associated with a `directory` along with a
+  value. Example: `snapshotPath` is a string variable associated with the root `/` directory.
 
-  - `/`: Separator of groups
-  - `%T`: Snapshot number. (unsigned integer type, same range as a 64bit unsigned integer).
+  - `record` and `data set`: A `record` or `data set` is a structure containing a set of zero or
+  more `attributes` and zero or one arrays of data. The arrays can be multidimensional. `Records`
+  with no data array can be called `scalar records` and `records` with a data array can be called an
+  `array record`. Note: In HDF5 these are called `data sets`.
+    - Examples:
+      - `/data/123/meshes/field/temperature`
+      - `/data/123/particles/electrons/charge`
+
+  - `snapshot level`: In the directory hierarchy defined by this standard, the `snapshot level` is
+  the level where the root directory for a given snapshot
+  is. For example, consider snapshot number 123 whose data is stored in `/data/123/`. Attributes and sub-directories
+  stored in the directory `/data/123/` are considered to be at `snapshot level`.
+
+  - ` particle/mesh record level`: In the directory hierarchy defined by this standard, the
+  `particle/mesh record level` is the
+  level where particle and mesh data **records** are kept. For example, consider snapshot number 123 whose data is 
+  stored in `/data/123/`. `Particle/mesh record level` is then considered to be anything sored in 
+  `/data/123/particles/`, `/data/123/meshes/`, or any sub-directories thereof.
+
+
+Naming Conventions
+------------------
+
+  - All names of **directories**, **records** and ** attributes** are only allowed to
+                   contain the characters `a-Z`, the numbers `0-9` and the
+                   underscore `_`.
+    - Rationale: this avoids incompatibilities between file formats and
+                 allows efficient parsing via regular expressions
+
+  - Standard coordinate suffixes:
+    - For *Cartesian* coordinates:  `x`, `y`, `z`.
+    - For *Cylindrical* coordinates: `r`, `theta`, `z`
+    - For *Spherical* coordinates: `r`,`theta`, `phi`.
+  - Examples:
+    - `/data/123/meshes/F/`
+      - `r`
+      - `theta`
+      - `z`
+    - `/data/666/particles/electrons/position/`
+      - `x`
+      - `y`
+      - `z`
+
+
+
+Data File Hierarchy
+-------------------
+
+  - The set of `directories` defined by this standard form a tree structure. The specification of
+  where a directory is in this tree structure follows standard Unix syntax with `/` denoting the
+  Root directory and with `/` also being used as the separator between directories. The only
+  differnece between a Unix directory and a directory in this standard is that here directories have
+  associated attributes.
 
 **Paths** to **groups** end on `/`, e.g., `/mySubGroup/` and **data sets** end
 without a `/`, e.g., `dataSet` or `/path/to/dataSet`.
 
-Each file's *root* directory (path `/`) can contain the attributes:
+
+Comment Attribute
+-----------------
+
+Any group or data set may contain the attribute **comment** for general
+human-readable documentation, e.g., for features not yet covered by the
+standard:
+
+  - `comment`
+    - Type: Optional *(string)*
+    - Description: An arbitrary comment
+    - Example: `After each time step we randomly removed 5 particles.`
+
+
+Extra Content
+-------------
+
+A data file may contain content that is not part of this standard. For example, a given program may want
+            to store program specific information in an openPMD file. Thus the presence of content
+            that is not part of this standard is not illegal under this standard.
+
+
+Root Directory Attributes
+-------------------------
+
+Each file's *root* directory (path `/`) has the following:
 
   - `openPMD`
     - Type: Required *(string)*
@@ -75,13 +156,13 @@ Each file's *root* directory (path `/`) can contain the attributes:
       - `ED-PIC`: Use the ED-PIC extension (see below).
       - ` `: If not present or blank means no extension are used.
 
- - `basePath`
+ - `snapshotPath`
     - Type: Required *(string)*
     - Description: The common prefix for all data sets and sub-groups of a specific snapshot.
-                   To create a real path from it replace all occurrences
-                   of `%T` with the integer value of the snapshot, e.g.,
-                   `/data/%T` becomes `/data/100` for snapshot 100,
-                   etc. 
+                   The string must contain zero or one instances of the string `%T` in it.
+                   The actual paths to the snapshot base directories are constructed by replacing any occurrence
+                   of `%T` with the integer value of the snapshot. E.g.,
+                   `/data/Bunch%T/` for snapshot 10 becomes `/data/Bunch10/` (or perhaps `/data/Bunch0010/`, etc.).
     - Example: `/data/%T/`
 
 
@@ -113,14 +194,6 @@ Each file's *root* directory (path `/`) can contain the attributes:
     - Description: Date of creation in format "YYYY-MM-DD HH:mm:ss tz"
     - Example: `2015-12-02 17:48:42 +0100`
 
-Each group and data set may contain the attribute **comment** for general
-human-readable documentation, e.g., for features not yet covered by the
-standard:
-
-  - `comment`
-    - Type: Optional *(string)*
-    - Description: An arbitrary comment
-    - Example: `After each time step we randomly removed 5 particles.`
 
 
 Snapshot Storage
@@ -132,29 +205,28 @@ The chosen style shall not vary within a related set of snapshots.
 
 Each file's *root* directory (path `/`) can define the attributes:
 
-  - `snapshotEncoding`
-    - Type: Required *(string)*
-    - Description: Tells if there are multiple files with one file per snapshot ("file based") or if all the
-    snapshots are contained in one file ("group based").
+  - `dataFileNames`
+    - Type: Optional *(string)*
+    - Description: Tells if there are multiple files with one file per snapshot or if all the
+    data is contained in one file.
     - Allowed values:
-      - `fileBased` (multiple files)
-      - `groupBased` (one file)
-
-  - `snapshotFileFormat`
-    - Type: Required (if `snapshotEncoding` = `fileBased`) *(string)*
-    - Description: A string with the snapshot `%T` placeholder
-                   defining either the format used to construct file names when `snapshotEncoding`
-    is set to `fileBased`.
+      - `` (default) A blank string indicates all the data is in one file
+      - `<non-blank-name>` (a non-blank string indicates multiple files and defines the format used to construct file names.)
+    - The `dataFileNames` string, if not, blank, must contain the sub-string `%T`. Like
+    `snapshortPath`, file names are constructed by replacing `%T` with the snapshot number. The
+    string should not specify any paths. That is, there should be no `/` in the string and all data
+    files will be in the same directory.
     - Examples:
-        - `filenameprefix_%T.h5` (without file system directories)
+        - `Run34_%T.h5`: From this, data files can have names like: `Run34_0002.h5`
 
-  - The particle data is stored in the path `<basePath>/particles` and the
-meshes data is stored in the path `<basePath>/meshes`. For example,
-if the `basePath` is `/data/%T`, then
+  - The particle data is stored in the path `<snapshotPath>/particles` and the
+meshes data is stored in the path `<snapshotPath>/meshes`. For example,
+if the `snapshotPath` is `/data/%T`, then
 the full meshes path for snapshot number 123 is `/data/123/meshes/` and
 the full particles path is `/data/123/particles/`. These directories
-are optional and if one or the other is not present, this indicates that the there is no
-particle or mesh data.
+are optional and if the `particles/` directory is not present there is no particle data and
+if the `meshes` one or the other is not present, this indicates that there is no
+particle data or no mesh data.
 
   - The `particles/` and `meshes/` directories (if they exist) will
     contain one or more subdirectories that represent groups of
@@ -167,16 +239,10 @@ particle or mesh data.
     this case, the names may look like:
     `/data/123/particles/electrons/' or `/data/123/meshes/field/`.
 
- - Another use of the `particles/` and `meshes/` subdirectories is to allow efficient parallel post-processing, checkpointing and visualization
-tools to read records with a size of more than the typical size of a
-local-node's RAM, the records in this sub-group allow to sub-sort particle
-records that are close in the n-dimensional `position` to ensure an
-intermediate level of data locality.
-
-Attributes for the `basePath`
+Attributes for the `snapshotPath`
 --------------------------------------
 
-Each `basePath` directory can have the following attributes:
+Each `snapshotPath` directory can have the following attributes:
 
  - `time`
    - Type: Optional *(float)*
@@ -184,9 +250,11 @@ Each `basePath` directory can have the following attributes:
                   one given snapshot, different quantities may be defined
                   at different times (e.g. in a staggered code), this time is
                   defined as a global reference time for this snapshot. This
-                  ambiguity is then resolved at the *record* level (see below),
+                  ambiguity is then resolved at the *particle/mesh record* level
                   where each quantity has an attribute `timeOffset` which
                   corresponds to its offset with respect the reference `time`.
+                  `time` can also be stored at the *particle/mesh record* level in which case it may
+   not be specified at the `baseP
    - Example: In a staggered PIC code, the `time` attribute can be the time at
               which the electric field is defined, and the magnetic field would
               then have a non-zero `timeOffset`.
@@ -195,10 +263,11 @@ Each `basePath` directory can have the following attributes:
    - Type: Optional *(float)*
    - Description: The latest time step (that was used to reach this snapshot).
                   This is needed at the snapshot level, since the time step
-                  may vary from snapshot to snapshot in certain codes.
+                  may vary from snapshot to snapshot in certain codes. `dt` may not be present if
+   `time` is not present.
 
  - `timeUnitSI`
-    - Type: Required if `time` or `dt` is present *(float)*
+    - Type: Must be present if and only if `time` is present *(float)*
     - Description: a conversation factor to convert `time` and `dt` to `seconds`
     - Example: `1.0e-16`
 
@@ -207,61 +276,12 @@ Each `basePath` directory can have the following attributes:
    - Type: Optional *(float)*
    - Description: For specifying the longitudinal **s** position when using  `coordinateSystem` set
    to `lattice`. Variations from this position can be specified on a particle-by-particle basis
-   using the `z` attribute at the *record* level (see below).
+   using the `z` attribute at the *record* level (see below). `s` is a **hierarchy** attribute.
 
  - `sUnitSI`
-    - Type: Required if `s` is present *(float)*
+    - Type: Must be present if and only if `s` is present *(float)*
     - Description: a conversation factor to convert `s` to `meters`
     - Example: `1.0e3`
-
-
-
-Scalar, Vector and Tensor Records
----------------------------------
-
-Records with only a scalar component are stored in a data set with the same name
-as the record. Vector and tensor records shall be represented component-wise as
-a *collection of individual scalar data sets* using a common sub-group that is
-equal to the record name.
-
-We refer to the scalar record itself and the vector sub-group as `record`, to
-the data sets in the vector sub-group as `components`. For scalar records,
-`record` and `component` are synonymous.
-
-### Naming conventions
-
-  - names of `records` and `components`
-    - Type: *(string)*
-    - Description: names of records and their components are only allowed to
-                   contain the characters `a-Z`, the numbers `0-9` and the
-                   underscore `_`.
-    -Rationale: this avoids incompatibilities between file formats and
-                 allows efficient parsing via regular expressions
-
-  - `scalar` record
-    - Type: *(any type)*
-    - data set: `recordName` unique name in group `basePath` +
-                `meshesPath` or alternatively in `basePath` +
-                `particleName` + `particlesPath`
-    - Examples:
-      - `/data/meshes/temperature`
-      - `/data/particles/electrons/charge`
-
-  - `vector` records
-    - Type: *(any type)*
-    - Standard suffixes:
-      - For *Cartesian* coordinates:  `x`, `y`, `z`.
-      - For *Cylindrical* coordinates: `r`, `theta`, `z` (Note: Version 1 of the standard used `t` instead of `theta`.)
-      - For *Spherical* coordinates: `r`,`theta`, `phi`.
-    - Examples:
-      - `/data/123/meshes/F/`
-        - `r`
-        - `theta`
-        - `z`
-      - `/data/666/particles/electrons/position/`
-        - `x`
-        - `y`
-        - `z`
 
 
 Mesh Based Records
@@ -270,7 +290,7 @@ Mesh Based Records
 Mesh based records such as discretized fields shall be represented as
 homogenous records, usually in a N-dimensional matrix.
 
-### Required Attributes for each `mesh record`
+### Required Attributes for each **mesh record**
 
 The following attributes must be stored additionally with the `meshName` record
 (which is a data set attribute for `scalar` or a group attribute for `vector`
@@ -375,13 +395,13 @@ Particle Records
 ### Records for each `Particles/<subdirectory>`
 
   - `position/` + components such as `x`, `y`, `z`
-    - Type: Required. Each component in *(float)* or *(int)* or *(uint)*
+    - Type: Required. Each component is a *(float)*
     - Description: component-wise position of a particle, relative to
                    `positionOffset`
     - Example: use only `x` and `y` in 2D, use `x` in 1D
 
   - `positionOffset/` + components such as `x`, `y`, `z`
-    - Type: Required. Each component in *(float)* or *(int)* or *(uint)*
+    - Type: Required. Each component in *(float)*
     - Description: an offset to be added to each element of `position`
     - Rationale: for precision reasons and visualization purposes, it is
                  often more useful to define all positions of an snapshot
@@ -413,8 +433,7 @@ x = position_x_relative + position_x_offset
 ```
 
   - `id`
-    - Type: *(uint64 / UNSIGNED8)*
-    - scope: *optional*
+    - Type: Optional *(uint64 / UNSIGNED8)*
     - Description: a globally-unique identifying integer for each particle,
                    that can be used to, e.g., track particles. This
                    identifying integer should be truly unique within the
@@ -463,8 +482,7 @@ Reminder: for scalar records the `record` itself is also the `component`.
                    luminous intensity J)
     -Rationale: this allows to implement automated record detection,
                  identification and compatibility checks, independent of
-                 specific names or string representations;
-                 does *not* represent if the record is a 1, 2 or 3D array
+                 specific names or string representations.
     -Rationale: if the `record` is dimension-less, such as an index, set this
                  to `(0., 0., 0., 0., 0., 0., 0.)`
     - Advice to implementors: implement a lookup table for the most common
@@ -484,9 +502,9 @@ Reminder: for scalar records the `record` itself is also the `component`.
   - `timeOffset`
     - Type: *(float)*
     - Description: the offset between the time at which this record is
-                   defined and the `time` attribute of the `basePath` level.
+                   defined and the `time` attribute of the `snapshotPath` level.
                    This should be written in the same unit system as `time`
-                   (see `basePath`; i.e., it should be multiplied by
+                   (see `snapshotPath`; i.e., it should be multiplied by
                    `timeUnitSI` to get the actual time in seconds.)
     - Example: In a staggered PIC code, if `time` is chosen to correspond to
                the time at which the electric field is defined, and if `dt`
@@ -532,7 +550,7 @@ to be added to the new sub-group as well.
 
 Examples:
   - The `mesh` record for a magnetic field `B` is constant for `B.x` and `B.y`:
-    - `<basePath><meshesPath>B/`: record group with standard attributes, e.g.,
+    - `<snapshotPath>/<meshesPath>/B/`: record group with standard attributes, e.g.,
                                   `unitDimension`
       - `x/`: sub-group with attributes `value=<C0>`, `shape=array(..., ...)`
               and standard attributes, e.g., `unitSI`
@@ -540,17 +558,52 @@ Examples:
               and standard attributes, e.g., `unitSI`
       - `z`: data set with standard attributes, e.g., `unitSI`
   - The `mesh` record for a temperature field `T` is constant
-    - `<basePath><meshesPath>T/`: record group with attribute `value=<C0>`,
+    - `<snapshotPath>/<meshesPath>/T/`: record group with attribute `value=<C0>`,
                                   `shape=array(...)` and standard attributes,
                                   e.g., `unitDimension` and `unitSI`
   - The `particle` record `charge` for the particle species `electrons` is
     constant
-    - `<basePath><particlesPath>electrons/charge/`: record group with attribute
+    - `<snapshotPath>/<particlesPath>/electrons/charge/`: record group with attribute
                                                     `value=-1.0`,
                                                     `shape=array(...)` and
                                                     standard attributes, e.g.,
                                                     `unitSI=1.60217657e-19` and
                                                     `unitDimension=array(...)`
+
+
+Species Specification
+---------------------
+
+ - Subatomic particle names:
+  - deuteron
+  - pion
+  - antimuon
+  - proton
+  - positron
+  - photon
+  - electron
+  - antiproton
+  - muon
+  - up
+  - down
+  - charm
+  - strange
+  - top
+  - bottom
+  - electron-neutrino
+  - muon-neutrino
+  - tao
+  - tao-neutrino
+  - w-boson
+  - z-boson
+  - gluon
+  - higgs-boson
+  - graviton
+  - [Someone needs to go through an add names...]
+
+ - Atoms and molecules: Use standard chemical notation. Eg: "H20". Isotopes are denoted by a pound symbol "#" followed by the isotopic number followed by the chemical symbol. Eg: "#3He" for Helium-3.
+
+
 
 
 Domain-Specific Extensions
@@ -559,18 +612,8 @@ Domain-Specific Extensions
 The base standard defined in this document is sufficient for describing
 *general* mesh and particle based records.
 
-For specific domains of engineering and science and to allow code
-interoperability, specific conventions are necessary. As an example, some
-records may be of distinct importance and should be read/written with exactly
-the same name or are always required for, e.g., restarts and checkpoints.
-
-Also additional meta information may be useful for publishing the data
-created by a scientific instrument or simulation, e.g., the focal length
-of a camera objective or the used algorithms in a specific simulation.
-Even if they are not necessary for code-interoperability, an extension
-can require additional information to describe the created data further.
-
-The openPMD standard is therefore organized in the *base standard* and
+For specific programs additional meta information may be useful or necessary.
+For this the openPMD standard is organized in the *base standard* and
 *domain-specific extensions* (with a unique ID). In the current version of
 the standard, using multiple extensions at the same time is discouraged.
 
@@ -580,50 +623,4 @@ defined:
 - **ED-PIC**: electro-dynamic/static particle-in-cell codes,
   see [EXT_ED-PIC.md](EXT_ED-PIC.md).
 
-Extensions to similar domains such as fluid, finite-element or
-molecular-dynamics simulations, CCD images or other particle and/or mesh-based
-records can proposed for [future versions](CONTRIBUTING.md) of this document.
-
-
-Implementations
----------------
-
-### Writer
-
-The created files must pass the provided validator/checker scripts.
-The scripts can not check 100% of the standard, the words written in the
-standard shall be checked manually for parts not covered by these when in
-doubt.
-
-#### Reader
-
-Reader implementations that officially want to add support for the openPMD
-standard must fulfill the following requirements:
-
-- Version checking:
-  - Description: in case the reader only supports a specific version of the
-                 standard, the reader must abort on missing implementations
-                 of major version changes;
-                 see section "The versions of this standard"
-
-- Warnings and further constrains:
-  - If the provided validator/checker scripts throw warnings (and the
-    file does not violate the standard due to missing coverage of a certain
-    critera in the scripts) the reader must be able to read the file
-  -Rationale: if you are creating a script specifically for a certain
-               processing workflow and do have stronger constrains, e.g., about
-               present records or extensions, you must explicitly state this in
-               your reader to be allowed to reject a file even if it fulfills
-               the standard, else the reader must process the file correctly
-
-- Errors:
-  - If the provided validator/checker scripts throw errors (and/or additional
-    violations of the standard are present in the file due to missing coverage
-    of a certain criteria in the scripts), the reader should not accept the
-    file
-  -Rationale: you are free to "try to parse" a file that is not valid openPMD
-               but it is generally considered bad practice, leads to security
-               problems, uncertainties in interpretation, blowed up code, etc.;
-               we strongly recommend to reject invalid files that claim to
-               fulfill the standard (e.g., with an error message pointing to
-               the validator/checker scripts)
+Extensions can proposed for [future versions](CONTRIBUTING.md) of this document.
