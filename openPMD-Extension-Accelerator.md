@@ -1,8 +1,8 @@
-Lattice Extension for the openPMD Standard
+Accelerator Lattice Extension for the openPMD Standard
 ==========================================
 
 - This extension to the openPMD standard is indicated using:
-  - `openPMDextension = Lattice`
+  - `openPMDextension = Accelerator`
 
 
 Definitions

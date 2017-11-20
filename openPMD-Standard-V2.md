@@ -599,6 +599,6 @@ defined:
 - **ED-PIC**: Electro-dynamic/static particle-in-cell codes,
   see [EXT_ED-PIC.md](EXT_ED-PIC.md).
 
-- **Accelerator**: Lattice based description of particles and fields.
+- **Accelerator**: Accelerator Lattice based description of particles and fields.
 
 Extensions can proposed for [future versions](CONTRIBUTING.md) of this document.

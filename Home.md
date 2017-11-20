@@ -4,5 +4,5 @@
    Status: I'm making a first pass at revising the standard as a basis
    for discussions. I'm about 90% done.  -- David Sagan
    
-* [openPMD extension for lattice coordinates](openPMD-Extension-Lattice)
-   Status: I'm about 90% done on the lattice extension.  -- David Sagan
+* [openPMD extension for Accelerator coordinates](openPMD-Extension-Accelerator)
+   Status: I'm about 90% done on the accelerator extension.  -- David Sagan
