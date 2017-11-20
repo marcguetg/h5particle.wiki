@@ -5,6 +5,19 @@ Lattice Extension for the openPMD Standard
   - `openPMDextension = Lattice`
 
 
+Definitions
+-----------
+
+  - **Lattice**: A **lattice** is the arrangement of elements in a particle accelerator machine. The
+  word **lattice** can also be applied to other machines as well.
+
+  - **Global** coordinate system: The **global** coordinate system is a coordinate system that is
+  independent of the the **lattice**.
+
+  - **Lattice** coordinate system: The curvilinear coordinate system whose "longitudinal"
+  coordinate (typically called **s**) typically runs through the nominal centers of the elements in the machine. 
+
+
 
 Notes:
 ------
@@ -12,7 +25,7 @@ Notes:
 - The `position` coordinates are **(x, y, s)** where **s** is the lattice longitudinal coordinate.
 
 
-Root Group (path `/`) Attributes
+Additional Root Group (path `/`) Attributes
 -------------------------
 
 - `latticeName`
@@ -22,6 +35,10 @@ Root Group (path `/`) Attributes
 - `latticeFile`
   - Type: Optional *(string)*
   - Description: The name of the root lattice file.
+
+
+Additional Particle Root Records
+---------------------
 
 - `latticeElementName`
   - Type Optional *(string)*
@@ -48,8 +65,6 @@ does not necessarily provide enough information to determine where a particle is
   - Description: The particle time with respect to the time of the reference particle. 
 Note that the reference time is a function of **s** and therefore can be different for different particles.
 
-Additional Particle Root Records
----------------------
 
 - `momentum`: 
   - Type: Optional *(float)*
@@ -63,3 +78,15 @@ Additional Particle Root Records
     - `energyOrigin` attribute: The optional `energyOrigin` attribute specifies the origin from with the
     energy is measured with respect to.
 
+
+- `latticeToGlobalTransformation/`
+  - Type: Optional group.
+  - Description: Defines the transformation from lattice coordinates to global coordinates at some
+  particlar longitudinal **s**-position. Inclusion of this record only makes sense if all the
+  particles are at the same **s**-position.
+  - `R_frame`: Attribute specifying the (x, y, z) position of the lattice coordinates with respect
+  to the global coordinates.
+  - `W_matrix`: dataset holding the 3x3 transformation matrix from lattice coordinates to global
+  coordinates.
+  - Position Transformation: Position_global = W_matrix * Position_lattice + R_frame
+  - Momentum transformation: Momentum_global = W_matrix * Momentum_lattice

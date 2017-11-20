@@ -83,15 +83,6 @@ Definitions
   stored in `/data/123/`. `Particle/mesh record level` is then considered to be anything sored in 
   `/data/123/particles/`, `/data/123/meshes/`, or any sub-groups thereof.
 
-  - **Lattice**: A **lattice** is the arrangement of elements in a particle accelerator machine. The
-  word **lattice** can also be applied to other machines as well.
-
-  - **Global** coordinate system: The **global** coordinate system is a coordinate system that is
-  independent of the the **lattice**.
-
-  - **Lattice** coordinate system: The curvilinear coordinate system whose "longitudinal"
-  coordinate (typically called **s**) typically runs through the nominal centers of the elements in the machine. 
-
 Conventions
 -----------
 
@@ -187,14 +178,6 @@ Each file's *root* group (path `/`) has the following:
                    `/data/Bunch%T/` for snapshot 10 becomes `/data/Bunch10/` (or perhaps `/data/Bunch0010/`, etc.).
     - Example: `/data/%T/`
 
-
- - `coordinateSystem`
-    - Type Optional *(string)*
-    - Description: Are particle coordinates in the "global" coordinate system are in the curvilinear
-    coordinates of the lattice?
-    - Allowed values:
-      - `global` Global coordinate system. (Default.)
-      - `lattice` Curvilinear coordinates of the lattice.
 
   - `author`
     - Type: Recommended *(string)*
