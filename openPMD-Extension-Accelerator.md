@@ -92,7 +92,33 @@ Note that the reference time is a function of **s** and therefore can be differe
   to the global coordinates.
   - `W_matrix`: 
     - Required 3 x 3 matrix *(float)* 
-    - Description: dataset holding the 3x3 transformation matrix from lattice coordinates to global
+    - Description: Dataset holding the 3x3 transformation matrix from lattice coordinates to global
   coordinates.
   - Position Transformation: Position_global = W_matrix * Position_lattice + R_frame
   - Momentum transformation: Momentum_global = W_matrix * Momentum_lattice
+
+- `phaseSpaceFirstOrderMoment`:
+  - Type: Optional 6-vector *(float)*
+  - Description: First order beam moments.
+
+- `phaseSpaceSecondOrderMoment`:
+  - Type: Optional 6x6-matrix *(float)*
+  - Description: Second order beam moments.
+
+- `phaseSpaceThirdOrderMoment`:
+  - Type: Optional 6x6x6-tensor *(float)*
+  - Description: Third order beam moments.
+
+
+Additional Dataset Attributes
+----------------------------- 
+
+The following attributes can be used with any dataset:
+
+- `minValue`:
+  - Type: Optional *(float)*
+  - Description: Minimum of the data.
+
+- `maxValue`:
+  - Type: Optional *(float)*
+  - Description: Maximum of the data.
