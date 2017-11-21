@@ -41,7 +41,7 @@ Additional Particle Root Records
 ---------------------
 
 - `latticeElementName`
-  - Type Optional *(string)*
+  - Type: Optional *(string)*
   - Description: The name of the lattice element the particle is in.
 
 - `latticeElementID`
@@ -61,7 +61,7 @@ branch index integer, and **element-index** is the associated lattice element in
 does not necessarily provide enough information to determine where a particle is with respect to an edge field.
 
 - `Time-RefTime`
-  - Type Optional *(float)*
+  - Type: Optional *(float)*
   - Description: The particle time with respect to the time of the reference particle. 
 Note that the reference time is a function of **s** and therefore can be different for different particles.
 
@@ -69,14 +69,16 @@ Note that the reference time is a function of **s** and therefore can be differe
 - `momentum`: 
   - Type: Optional *(float)*
   - Description: The total momentum of the particles relative to the `momentumOrigin` attribute.
-    - `momentumOrigin` attribute: The optional `momentumOrigin` attribute specifies the origin from with the
-    momentum is measured with respect to.
+    - `momentumOrigin`: 
+      - Type: Optional *(float)* attribute
+      - Description: Specifies the origin from with the momentum is measured with respect to.
 
 - `Energy`:
   - Type: Optional *(float)*
   - Description: The total energy of the particles relative to the `energyOrigin` attribute.
-    - `energyOrigin` attribute: The optional `energyOrigin` attribute specifies the origin from with the
-    energy is measured with respect to.
+    - `energyOrigin`:  
+      - Type: Optional *(float)* attribute
+      - Description: Specifies the origin from with the energy is measured with respect to.
 
 
 - `latticeToGlobalTransformation/`
@@ -84,9 +86,13 @@ Note that the reference time is a function of **s** and therefore can be differe
   - Description: Defines the transformation from lattice coordinates to global coordinates at some
   particlar longitudinal **s**-position. Inclusion of this record only makes sense if all the
   particles are at the same **s**-position.
-  - `R_frame`: Attribute specifying the (x, y, z) position of the lattice coordinates with respect
+  - `R_frame`: 
+    - Required 3-vector *(float)* Attribute
+    - Description: pecifying the (x, y, z) position of the lattice coordinates with respect
   to the global coordinates.
-  - `W_matrix`: dataset holding the 3x3 transformation matrix from lattice coordinates to global
+  - `W_matrix`: 
+    - Required 3 x 3 matrix *(float)* 
+    - Description: dataset holding the 3x3 transformation matrix from lattice coordinates to global
   coordinates.
   - Position Transformation: Position_global = W_matrix * Position_lattice + R_frame
   - Momentum transformation: Momentum_global = W_matrix * Momentum_lattice
